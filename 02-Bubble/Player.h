@@ -6,8 +6,9 @@
 #include "TileMap.h"
 
 
-// Player is basically a Sprite that represents the player. As such it has
-// all properties it needs to track its movement, jumping, and collisions.
+// Player (Bomberman). Basado en el ejemplo de clase: es un Sprite con
+// posicion, salto y colisiones contra el TileMap. Encima le anadimos
+// bombas, vidas y god mode para el minijuego.
 
 
 class Player
@@ -17,24 +18,41 @@ public:
 	~Player();
 
 public:
-	void init(const glm::ivec2 &tileMapPos, ShaderProgram &shaderProgram);
+	void init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram);
 	void update(int deltaTime);
 	void render();
-	
-	void setTileMap(TileMap *tileMap);
-	void setPosition(const glm::vec2 &pos);
-	
+
+	void setTileMap(TileMap* tileMap);
+	void setPosition(const glm::vec2& pos);
+	glm::ivec2 getPosition() const { return posPlayer; } // posicion LOCAL al mapa (para colisiones con bombas/enemigo)
+
+	// Bombas: Scene pregunta cada frame si toca soltar una (con deteccion de flanco hecha aqui dentro)
+	bool consumeBombRequest();
+
+	void toggleGodMode() { godMode = !godMode; }
+	bool isGodMode() const { return godMode; }
+
+	void hit(); // llamado por Scene cuando toca un enemigo o le alcanza una explosion
+	bool isAlive() const { return lives > 0; }
+	int getLives() const { return lives; }
+	void resetLives() { lives = 3; invulnerableMs = 0; }
+
 private:
 	bool bJumping;
 	glm::ivec2 tileMapDispl, posPlayer;
 	int jumpAngle, startY;
 	Texture spritesheet;
-	Sprite *sprite;
-	TileMap *map;
+	Sprite* sprite;
+	TileMap* map;
+
+	bool godMode;
+	int lives;
+	int invulnerableMs; // ms de invulnerabilidad tras el ultimo golpe
+
+	bool prevSpace, prevG; // para deteccion de flanco (una accion por pulsacion, no por frame)
+	bool bombRequest;
 
 };
 
 
 #endif // _PLAYER_INCLUDE
-
-
