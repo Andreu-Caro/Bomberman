@@ -32,6 +32,10 @@ public:
 	
 	int getTileSize() const { return tileSize; }
 
+	int getMapWidth() const { return mapSize.x; }   // Ancho del mapa en tiles
+	int getMapHeight() const { return mapSize.y; }  // Alto del mapa en tiles
+	glm::ivec2 getMapSize() const { return mapSize; } // Tamaño total en tiles (x, y)
+
 	bool collisionMoveLeft(const glm::ivec2 &pos, const glm::ivec2 &size) const;
 	bool collisionMoveRight(const glm::ivec2 &pos, const glm::ivec2 &size) const;
 	bool collisionMoveDown(const glm::ivec2 &pos, const glm::ivec2 &size, int *posY) const;

@@ -1,12 +1,13 @@
 #include <iostream>
 #include <cmath>
+#include <algorithm>
 #include <glm/gtc/matrix_transform.hpp>
 #include "Scene.h"
 #include "Game.h"
 
-
-#define SCREEN_X 32
-#define SCREEN_Y 16
+//Usar scrolling renderiza los tiles, antiguos x = 32 y =16
+#define SCREEN_X 0
+#define SCREEN_Y 0
 
 #define INIT_PLAYER_X_TILES 4
 #define INIT_PLAYER_Y_TILES 25
@@ -16,6 +17,7 @@ Scene::Scene()
 {
 	map = NULL;
 	player = NULL;
+	cameraPos = glm::vec2(0.f, 0.f);
 }
 
 Scene::~Scene()
@@ -38,12 +40,51 @@ void Scene::init()
 	player->setTileMap(map);
 	projection = glm::ortho(0.f, float(SCREEN_WIDTH), float(SCREEN_HEIGHT), 0.f);
 	currentTime = 0.0f;
+	updateCamera();
 }
 
 void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
 	player->update(deltaTime);
+	updateCamera();
+}
+
+void Scene::updateCamera()
+{
+	if (player == NULL || map == NULL)
+		return;
+
+	glm::vec2 playerPos = player->getPosition();
+
+	//Límites del tercio central
+	float leftBound = cameraPos.x + float(SCREEN_WIDTH) / 3.0f;
+	float rightBound = cameraPos.x + 2.0f * float(SCREEN_WIDTH) / 3.0f;
+	float topBound = cameraPos.y + float(SCREEN_HEIGHT) / 3.0f;
+	float bottomBound = cameraPos.y + 2.0f * float(SCREEN_HEIGHT) / 3.0f;
+
+	if (playerPos.x < leftBound)
+		cameraPos.x = playerPos.x - float(SCREEN_WIDTH) / 3.0f;
+	else if (playerPos.x > rightBound)
+		cameraPos.x = playerPos.x - 2.0f * float(SCREEN_WIDTH) / 3.0f;
+
+	if (playerPos.y < topBound)
+		cameraPos.y = playerPos.y - float(SCREEN_HEIGHT) / 3.0f;
+	else if (playerPos.y > bottomBound)
+		cameraPos.y = playerPos.y - 2.0f * float(SCREEN_HEIGHT) / 3.0f;
+
+	//Cálculo de límites máximos del mapa
+	float mapWidthPx = float(map->getMapWidth() * map->getTileSize());
+	float mapHeightPx = float(map->getMapHeight() * map->getTileSize());
+
+	float maxCameraX = std::max(0.0f, mapWidthPx - float(SCREEN_WIDTH));
+	float maxCameraY = std::max(0.0f, mapHeightPx - float(SCREEN_HEIGHT));
+
+	cameraPos.x = std::max(0.0f, std::min(cameraPos.x, maxCameraX));
+	cameraPos.y = std::max(0.0f, std::min(cameraPos.y, maxCameraY));
+
+	projection = glm::ortho(cameraPos.x, cameraPos.x + float(SCREEN_WIDTH),
+		cameraPos.y + float(SCREEN_HEIGHT), cameraPos.y);
 }
 
 void Scene::render()

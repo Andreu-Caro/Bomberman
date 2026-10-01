@@ -24,7 +24,7 @@ public:
 
 	void setTileMap(TileMap* tileMap);
 	void setPosition(const glm::vec2& pos);
-	glm::ivec2 getPosition() const { return posPlayer; } // posicion LOCAL al mapa (para colisiones con bombas/enemigo)
+	glm::vec2 getPosition() const { return posPlayer; } 
 
 	// Bombas: Scene pregunta cada frame si toca soltar una (con deteccion de flanco hecha aqui dentro)
 	bool consumeBombRequest();
