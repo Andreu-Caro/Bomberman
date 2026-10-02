@@ -18,6 +18,7 @@ Scene::Scene()
 	map = NULL;
 	player = NULL;
 	cameraPos = glm::vec2(0.f, 0.f);
+	bDropBombPressed = false;
 }
 
 Scene::~Scene()
@@ -27,6 +28,12 @@ Scene::~Scene()
 		delete map;
 	if(player != NULL)
 		delete player;
+	for (unsigned int i = 0; i < bombs.size(); i++)
+	{
+		if (bombs[i] != NULL)
+			delete bombs[i];
+	}
+	bombs.clear();
 }
 
 
@@ -40,14 +47,66 @@ void Scene::init()
 	player->setTileMap(map);
 	projection = glm::ortho(0.f, float(SCREEN_WIDTH), float(SCREEN_HEIGHT), 0.f);
 	currentTime = 0.0f;
+	bDropBombPressed = false;
 	updateCamera();
 }
 
 void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
+	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
+	{
+		if (!bDropBombPressed)
+		{
+			dropBomb();
+			bDropBombPressed = true;
+		}
+	}
+	else
+	{
+		bDropBombPressed = false;
+	}
 	player->update(deltaTime);
+
+	for (size_t i = 0; i < bombs.size(); )
+	{
+		bombs[i]->update(deltaTime);
+
+		if (bombs[i]->isDone())
+		{
+			delete bombs[i];
+			bombs.erase(bombs.begin() + i);
+		}
+		else
+		{
+			++i;
+		}
+	}
 	updateCamera();
+}
+
+void Scene::dropBomb()
+{
+	if (player == NULL || map == NULL)
+		return;
+
+	glm::vec2 playerPos = player->getPosition();
+	int renderSize = 32; // Coincidir con el tamaño de render del personaje
+
+	int tileX = int(playerPos.x + renderSize / 2.0f) / renderSize;
+	int tileY = int(playerPos.y + renderSize / 2.0f) / renderSize;
+
+	glm::ivec2 bombTilePos = glm::ivec2(tileX * renderSize, tileY * renderSize);
+
+	for (size_t i = 0; i < bombs.size(); ++i)
+	{
+		if (bombs[i]->getPosition() == bombTilePos && !bombs[i]->isDone())
+			return;
+	}
+
+	Bomb* newBomb = new Bomb();
+	newBomb->init(glm::ivec2(SCREEN_X, SCREEN_Y), bombTilePos, map->getTileSize(), texProgram);
+	bombs.push_back(newBomb);
 }
 
 void Scene::updateCamera()
@@ -98,6 +157,10 @@ void Scene::render()
 	texProgram.setUniformMatrix4f("modelview", modelview);
 	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
 	map->render();
+	for (size_t i = 0; i < bombs.size(); ++i)
+	{
+		bombs[i]->render();
+	}
 	player->render();
 }
 
@@ -130,6 +193,7 @@ void Scene::initShaders()
 	vShader.free();
 	fShader.free();
 }
+
 
 
 

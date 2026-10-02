@@ -6,6 +6,7 @@
 #include "ShaderProgram.h"
 #include "TileMap.h"
 #include "Player.h"
+#include "Bomb.h"
 
 
 // Scene contains all the entities of our game.
@@ -26,14 +27,18 @@ public:
 private:
 	void initShaders();
 	void updateCamera();
+	void dropBomb();
 
 private:
 	TileMap *map;
 	Player *player;
+	vector<Bomb*> bombs;
 	ShaderProgram texProgram;
 	float currentTime;
 	glm::mat4 projection;
 	glm::vec2 cameraPos;
+
+	bool bDropBombPressed;
 
 };
 
