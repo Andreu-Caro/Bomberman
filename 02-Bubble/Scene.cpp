@@ -189,51 +189,56 @@ void Scene::updateCamera()
 	if (player == NULL || map == NULL)
 		return;
 
-	glm::ivec2 mapSize = map->getMapSize();  
+	float zoom = 2.0f;
+	float viewWidth = SCREEN_WIDTH / zoom;
+	float viewHeight = SCREEN_HEIGHT / zoom;
+
+	glm::ivec2 mapSize = map->getMapSize();
 	int tileSize = map->getTileSize();
 	float mapWidthPx = float(mapSize.x * tileSize);
 	float mapHeightPx = float(mapSize.y * tileSize);
 
-	// Centro del jugador (su posicion es la esquina superior-izquierda, 32x32)
 	glm::vec2 playerPos = player->getPosition();
 	float playerCenterX = playerPos.x + 16.f;
 	float playerCenterY = playerPos.y + 16.f;
 
-	// Queremos al jugador centrado en la camara
-	cameraPos.x = playerCenterX - SCREEN_WIDTH / 2.f;
-	cameraPos.y = playerCenterY - SCREEN_HEIGHT / 2.f;
+	float targetX = playerCenterX - viewWidth / 2.f;
+	float targetY = playerCenterY - viewHeight / 2.f;
 
-	// cameraX en [0, mapWidth*tileSize - cameraWidth], igual para Y (formula del PDF)
-	float maxCameraX = mapWidthPx - SCREEN_WIDTH;
-	float maxCameraY = mapHeightPx - SCREEN_HEIGHT;
+	float maxCameraX = mapWidthPx - viewWidth;
+	float maxCameraY = mapHeightPx - viewHeight;
 
-	cameraPos.x = (maxCameraX < 0.f) ? 0.f : std::max(0.f, std::min(cameraPos.x, maxCameraX));
-	cameraPos.y = (maxCameraY < 0.f) ? 0.f : std::max(0.f, std::min(cameraPos.y, maxCameraY));
+	targetX = (maxCameraX < 0.f) ? 0.f : std::max(0.f, std::min(targetX, maxCameraX));
+	targetY = (maxCameraY < 0.f) ? 0.f : std::max(0.f, std::min(targetY, maxCameraY));
+
+	float lerpFactor = 0.1f;
+	cameraPos.x += (targetX - cameraPos.x) * lerpFactor;
+	cameraPos.y += (targetY - cameraPos.y) * lerpFactor;
+
+	projection = glm::ortho(cameraPos.x, cameraPos.x + viewWidth,
+		cameraPos.y + viewHeight, cameraPos.y);
 }
 
 void Scene::render()
 {
 	glm::mat4 modelview;
 
-	projection = glm::ortho(cameraPos.x, cameraPos.x + SCREEN_WIDTH,
-		cameraPos.y + SCREEN_HEIGHT, cameraPos.y);
-
 	texProgram.use();
 	texProgram.setUniformMatrix4f("projection", projection);
 	texProgram.setUniform4f("color", 1.0f, 1.0f, 1.0f, 1.0f);
-	modelview = glm::mat4(1.0f);
-	texProgram.setUniformMatrix4f("modelview", modelview);
-	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
-	map->render();
-	player->render();
 
 	modelview = glm::mat4(1.0f);
 	texProgram.setUniformMatrix4f("modelview", modelview);
+	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
+
+	// Renderizado de objetos con la matriz de proyección con zoom
+	map->render();
 
 	for (size_t i = 0; i < bombs.size(); ++i)
 	{
 		bombs[i]->render();
 	}
+
 	player->render();
 }
 
