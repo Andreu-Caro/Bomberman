@@ -11,6 +11,13 @@
 #define INIT_PLAYER_X_TILES 4
 #define INIT_PLAYER_Y_TILES 10
 
+static bool checkAABBCollision(const glm::vec2& posA, const glm::vec2& sizeA,
+	const glm::vec2& posB, const glm::vec2& sizeB)
+{
+	return (posA.x < posB.x + sizeB.x && posA.x + sizeA.x > posB.x &&
+		posA.y < posB.y + sizeB.y && posA.y + sizeA.y > posB.y);
+}
+
 
 Scene::Scene()
 {
@@ -44,7 +51,13 @@ void Scene::init()
 	player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
 	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
 	player->setTileMap(map);
-	projection = glm::ortho(0.f, float(SCREEN_WIDTH), float(SCREEN_HEIGHT), 0.f);
+
+	//Enemy* enemy1 = new Enemy();
+	// init(tileMapPos, startLocalPos, shaderProgram)
+	//enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(128, 64), texProgram);
+	//enemy1->setTileMap(map);
+	//enemies.push_back(enemy1);
+
 	currentTime = 0.0f;
 }
 
@@ -79,6 +92,71 @@ void Scene::update(int deltaTime)
 			++i;
 		}
 	}
+	glm::vec2 playerPos = player->getPosition();
+	glm::vec2 playerSize = glm::vec2(32, 32);
+	/*
+	for (size_t i = 0; i < enemies.size(); ++i)
+	{
+		if (enemies[i] != NULL && enemies[i]->isAlive())
+		{
+			glm::vec2 enemyPos = enemies[i]->getPosition();
+			glm::vec2 enemySize = glm::vec2(32, 32);
+
+			if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize))
+			{
+				player->hit();
+			}
+		}
+	}
+	*/
+
+	for (size_t i = 0; i < bombs.size(); ++i)
+	{
+		if (bombs[i]->getState() == BOMB_EXPLODING)
+		{
+			glm::vec2 bombPos = bombs[i]->getPosition();
+			int blastRadius = bombs[i]->getBlastRadius();
+			int tileSize = 32;
+
+			// Check Centro
+			if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
+			{
+				player->hit();
+			}
+
+			// Check Brazos de la explosión
+			for (int r = 1; r <= blastRadius; ++r)
+			{
+				// Izquierda
+				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
+					player->hit();
+				// Derecha
+				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
+					player->hit();
+				// Arriba
+				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
+					player->hit();
+				// Abajo
+				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
+					player->hit();
+			}
+		}
+	}
+
+	if (player->getLives() <= 0)
+	{
+		// Liberar memoria previa y reiniciar nivel
+		if (map != NULL) delete map;
+		if (player != NULL) delete player;
+		for (size_t i = 0; i < bombs.size(); ++i) delete bombs[i];
+		bombs.clear();
+		for (size_t i = 0; i < enemies.size(); ++i) delete enemies[i];
+		enemies.clear();
+
+		// Cargar el nivel desde cero
+		init();
+		return;
+	}
 	updateCamera();
 }
 
@@ -111,12 +189,34 @@ void Scene::updateCamera()
 	if (player == NULL || map == NULL)
 		return;
 
+	glm::ivec2 mapSize = map->getMapSize();  
+	int tileSize = map->getTileSize();
+	float mapWidthPx = float(mapSize.x * tileSize);
+	float mapHeightPx = float(mapSize.y * tileSize);
 
+	// Centro del jugador (su posicion es la esquina superior-izquierda, 32x32)
+	glm::vec2 playerPos = player->getPosition();
+	float playerCenterX = playerPos.x + 16.f;
+	float playerCenterY = playerPos.y + 16.f;
+
+	// Queremos al jugador centrado en la camara
+	cameraPos.x = playerCenterX - SCREEN_WIDTH / 2.f;
+	cameraPos.y = playerCenterY - SCREEN_HEIGHT / 2.f;
+
+	// cameraX en [0, mapWidth*tileSize - cameraWidth], igual para Y (formula del PDF)
+	float maxCameraX = mapWidthPx - SCREEN_WIDTH;
+	float maxCameraY = mapHeightPx - SCREEN_HEIGHT;
+
+	cameraPos.x = (maxCameraX < 0.f) ? 0.f : std::max(0.f, std::min(cameraPos.x, maxCameraX));
+	cameraPos.y = (maxCameraY < 0.f) ? 0.f : std::max(0.f, std::min(cameraPos.y, maxCameraY));
 }
 
 void Scene::render()
 {
 	glm::mat4 modelview;
+
+	projection = glm::ortho(cameraPos.x, cameraPos.x + SCREEN_WIDTH,
+		cameraPos.y + SCREEN_HEIGHT, cameraPos.y);
 
 	texProgram.use();
 	texProgram.setUniformMatrix4f("projection", projection);
@@ -166,7 +266,6 @@ void Scene::initShaders()
 	vShader.free();
 	fShader.free();
 }
-
 
 
 

@@ -7,6 +7,7 @@
 #include "TileMap.h"
 #include "Player.h"
 #include "Bomb.h"
+#include "Enemy.h"
 
 
 // Scene contains all the entities of our game.
@@ -33,6 +34,7 @@ private:
 	TileMap *map;
 	Player *player;
 	vector<Bomb*> bombs;
+	vector<Enemy*> enemies;
 	ShaderProgram texProgram;
 	float currentTime;
 	glm::mat4 projection;
