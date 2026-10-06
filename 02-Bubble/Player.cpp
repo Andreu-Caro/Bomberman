@@ -6,7 +6,7 @@
 
 
 #define JUMP_HEIGHT 64 
-#define JUMP_ANGLE_STEP 4
+#define JUMP_ANGLE_STEP 12
 #define FALL_STEP 4
 #define MOVE_STEP 2
 #define INVULNERABLE_MS 1200
