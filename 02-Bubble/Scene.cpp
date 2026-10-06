@@ -5,12 +5,11 @@
 #include "Scene.h"
 #include "Game.h"
 
-//Usar scrolling renderiza los tiles, antiguos x = 32 y =16
-#define SCREEN_X 0
-#define SCREEN_Y 0
+#define SCREEN_X 32
+#define SCREEN_Y 16
 
 #define INIT_PLAYER_X_TILES 4
-#define INIT_PLAYER_Y_TILES 25
+#define INIT_PLAYER_Y_TILES 10
 
 
 Scene::Scene()
@@ -43,17 +42,10 @@ void Scene::init()
 	map = TileMap::createTileMap("levels/level01.txt", glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
 	player = new Player();
 	player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
-
-	float startX = INIT_PLAYER_X_TILES * map->getTileSize();
-	float startY = INIT_PLAYER_Y_TILES * map->getTileSize() + 8.0f;
-
-	player->setPosition(glm::vec2(startX, startY));
-
+	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
 	player->setTileMap(map);
 	projection = glm::ortho(0.f, float(SCREEN_WIDTH), float(SCREEN_HEIGHT), 0.f);
 	currentTime = 0.0f;
-	bDropBombPressed = false;
-	updateCamera();
 }
 
 void Scene::update(int deltaTime)
@@ -129,14 +121,11 @@ void Scene::render()
 	texProgram.use();
 	texProgram.setUniformMatrix4f("projection", projection);
 	texProgram.setUniform4f("color", 1.0f, 1.0f, 1.0f, 1.0f);
-
 	modelview = glm::mat4(1.0f);
-	float mapScale = 2.0f;
-	modelview = glm::scale(modelview, glm::vec3(mapScale, mapScale, 1.0f));
 	texProgram.setUniformMatrix4f("modelview", modelview);
 	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
-
 	map->render();
+	player->render();
 
 	modelview = glm::mat4(1.0f);
 	texProgram.setUniformMatrix4f("modelview", modelview);
