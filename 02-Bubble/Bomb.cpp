@@ -35,7 +35,6 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	blastRadius = 1;
 	alreadyHurt = false;
 
-	// 1. CARGA DE LA BOMBA (16x16 px)
 	bombTexture.loadFromFile("images/bomb1.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	bombTexture.setMagFilter(GL_NEAREST);
 	bombTexture.setMinFilter(GL_NEAREST);
@@ -49,7 +48,6 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	bombSprite->changeAnimation(TICKING);
 	bombSprite->setPosition(glm::vec2(float(tileMapDispl.x + localPos.x), float(tileMapDispl.y + localPos.y)));
 
-	// 2. CARGA DE LA EXPLOSIÓN EN CRUZ (16x16 px por pieza)
 	explosionTexture.loadFromFile("images/Explosion.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	explosionTexture.setMagFilter(GL_NEAREST);
 	explosionTexture.setMinFilter(GL_NEAREST);
@@ -162,10 +160,8 @@ void Bomb::render()
 
 		glm::vec2 centerPos = glm::vec2(float(tileMapDispl.x + localPos.x), float(tileMapDispl.y + localPos.y));
 
-		// 1. Centro
 		renderSegment(centerPos, EXP_CENTER, phase);
 
-		// 2. Brazos y puntas en cruz
 		for (int r = 1; r <= blastRadius; ++r)
 		{
 			bool isEnd = (r == blastRadius);

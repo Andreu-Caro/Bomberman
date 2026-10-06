@@ -114,36 +114,7 @@ void Scene::updateCamera()
 	if (player == NULL || map == NULL)
 		return;
 
-	glm::vec2 playerPos = player->getPosition();
 
-	//Límites del tercio central
-	float leftBound = cameraPos.x + float(SCREEN_WIDTH) / 3.0f;
-	float rightBound = cameraPos.x + 2.0f * float(SCREEN_WIDTH) / 3.0f;
-	float topBound = cameraPos.y + float(SCREEN_HEIGHT) / 3.0f;
-	float bottomBound = cameraPos.y + 2.0f * float(SCREEN_HEIGHT) / 3.0f;
-
-	if (playerPos.x < leftBound)
-		cameraPos.x = playerPos.x - float(SCREEN_WIDTH) / 3.0f;
-	else if (playerPos.x > rightBound)
-		cameraPos.x = playerPos.x - 2.0f * float(SCREEN_WIDTH) / 3.0f;
-
-	if (playerPos.y < topBound)
-		cameraPos.y = playerPos.y - float(SCREEN_HEIGHT) / 3.0f;
-	else if (playerPos.y > bottomBound)
-		cameraPos.y = playerPos.y - 2.0f * float(SCREEN_HEIGHT) / 3.0f;
-
-	//Cálculo de límites máximos del mapa
-	float mapWidthPx = float(map->getMapWidth() * map->getTileSize());
-	float mapHeightPx = float(map->getMapHeight() * map->getTileSize());
-
-	float maxCameraX = std::max(0.0f, mapWidthPx - float(SCREEN_WIDTH));
-	float maxCameraY = std::max(0.0f, mapHeightPx - float(SCREEN_HEIGHT));
-
-	cameraPos.x = std::max(0.0f, std::min(cameraPos.x, maxCameraX));
-	cameraPos.y = std::max(0.0f, std::min(cameraPos.y, maxCameraY));
-
-	projection = glm::ortho(cameraPos.x, cameraPos.x + float(SCREEN_WIDTH),
-		cameraPos.y + float(SCREEN_HEIGHT), cameraPos.y);
 }
 
 void Scene::render()
