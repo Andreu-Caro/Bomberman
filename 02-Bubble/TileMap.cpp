@@ -191,7 +191,7 @@ bool TileMap::collisionMoveDown(const glm::ivec2& pos, const glm::ivec2& size, i
 	{
 		if (isSolidTile(map[y * mapSize.x + x]))
 		{
-			if (*posY - tileSize * y + size.y <= 4)
+			if (*posY - tileSize * y + size.y <= 16)
 			{
 				*posY = tileSize * y - size.y;
 				return true;
