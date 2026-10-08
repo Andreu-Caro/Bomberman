@@ -22,6 +22,7 @@ public:
 
 	//Colisiones para el jugador
 	glm::ivec2 getPosition() const { return localPos; }
+	glm::vec2 getLocalPosition() const { return glm::vec2(localPos.x, localPos.y); }
 	glm::ivec2 getSize() const { return glm::ivec2(size, size); }
 
 	BombState getState() const { return state; }
@@ -32,6 +33,8 @@ public:
 
 	bool hasHurt() const { return alreadyHurt; }
 	void markHurt() { alreadyHurt = true; }
+
+	bool isBlocking() const { return state == BOMB_TICKING; }
 
 private:
 	glm::ivec2 tileMapDispl, localPos;

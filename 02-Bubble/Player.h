@@ -2,6 +2,7 @@
 #define _PLAYER_INCLUDE
 
 #include <glm/glm.hpp>
+#include "Bomb.h"
 #include "Sprite.h"
 #include "TileMap.h"
 
@@ -24,6 +25,7 @@ public:
 
 	void setTileMap(TileMap* tileMap);
 	void setPosition(const glm::vec2& pos);
+	void setBombs(vector<Bomb*>* bombs);
 	glm::vec2 getPosition() const { return posPlayer; } 
 
 	// Bombas: Scene pregunta cada frame si toca soltar una (con deteccion de flanco hecha aqui dentro)
@@ -42,11 +44,13 @@ public:
 
 private:
 	bool bJumping;
+	bool collisionWithBomb(const glm::vec2& position);
 	glm::ivec2 tileMapDispl, posPlayer;
 	int jumpAngle, startY;
 	Texture spritesheet;
 	Sprite* sprite;
 	TileMap* map;
+	vector<Bomb*>* bombs;
 
 	bool godMode;
 	bool bDying;

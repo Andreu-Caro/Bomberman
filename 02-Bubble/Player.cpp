@@ -23,6 +23,7 @@ Player::Player()
 {
 	sprite = NULL;
 	map = NULL;
+	bombs = NULL;
 }
 
 Player::~Player()
@@ -97,6 +98,48 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
 }
 
+void Player::setBombs(std::vector<Bomb*>* bombs)
+{
+	this->bombs = bombs;
+}
+
+bool Player::collisionWithBomb(const glm::vec2& position)
+{
+	if (bombs == NULL)
+	{
+		return false;
+	}
+
+	glm::vec2 playerSize(32.f, 32.f);
+
+	for (Bomb* bomb : *bombs)
+	{
+		if (bomb == NULL)
+			continue;
+
+		if (!bomb->isBlocking())
+			continue;
+
+		glm::vec2 bombPosition = glm::vec2(
+			bomb->getPosition().x,
+			bomb->getPosition().y
+		);
+
+		glm::vec2 bombSize(32.f, 32.f);
+
+		bool collision =
+			position.x < bombPosition.x + bombSize.x &&
+			position.x + playerSize.x > bombPosition.x &&
+			position.y < bombPosition.y + bombSize.y &&
+			position.y + playerSize.y > bombPosition.y;
+
+		if (collision)
+			return true;
+	}
+
+	return false;
+}
+
 void Player::update(int deltaTime)
 {
 	sprite->update(deltaTime);
@@ -152,15 +195,31 @@ void Player::update(int deltaTime)
 	// MOVIMIENTO HORIZONTAL
 	if (Game::instance().getKey(GLFW_KEY_LEFT))
 	{
-		posPlayer.x -= MOVE_STEP;
-		if (map->collisionMoveLeft(posPlayer, glm::ivec2(32, 32)))
-			posPlayer.x += MOVE_STEP;
+		glm::vec2 newPos = glm::vec2(posPlayer);
+		newPos.x -= MOVE_STEP;
+
+		bool hitWall = map->collisionMoveLeft(glm::ivec2(newPos),glm::ivec2(32, 32));
+
+		bool hitBomb = collisionWithBomb(newPos);
+
+		if (!hitWall && !hitBomb)
+		{
+			posPlayer.x -= MOVE_STEP;
+		}
 	}
 	else if (Game::instance().getKey(GLFW_KEY_RIGHT))
 	{
-		posPlayer.x += MOVE_STEP;
-		if (map->collisionMoveRight(posPlayer, glm::ivec2(32, 32)))
-			posPlayer.x -= MOVE_STEP;
+		glm::vec2 newPos = glm::vec2(posPlayer);
+		newPos.x += MOVE_STEP;
+
+		bool hitWall = map->collisionMoveRight(glm::ivec2(newPos),glm::ivec2(32, 32));
+
+		bool hitBomb = collisionWithBomb(newPos);
+
+		if (!hitWall && !hitBomb)
+		{
+			posPlayer.x += MOVE_STEP;
+		}
 	}
 
 	// --- 3. MÁQUINA DE ESTADOS PARA LAS ANIMACIONES ---
@@ -261,4 +320,5 @@ void Player::setPosition(const glm::vec2& pos)
 {
 	posPlayer = pos;
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
+	sprite->changeAnimation(STAND_LEFT);
 }
