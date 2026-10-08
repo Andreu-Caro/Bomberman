@@ -1,7 +1,7 @@
 #ifndef _PLAYER_INCLUDE
 #define _PLAYER_INCLUDE
 
-
+#include <glm/glm.hpp>
 #include "Sprite.h"
 #include "TileMap.h"
 
@@ -33,9 +33,12 @@ public:
 	bool isGodMode() const { return godMode; }
 
 	void hit(); // llamado por Scene cuando toca un enemigo o le alcanza una explosion
+	bool isDying() const { return dyingMs > 0; } // para parpadeo de sprite
+	int getInvulnerableMs() const { return invulnerableMs; } // para parpadeo de sprite
+	int getDyingMs() const { return dyingMs; } // para parpadeo de sprite
 	bool isAlive() const { return lives > 0; }
 	int getLives() const { return lives; }
-	void resetLives() { lives = 3; invulnerableMs = 0; }
+	void resetLives() { lives = 3; invulnerableMs = 0; dyingMs = 0; }
 
 private:
 	bool bJumping;
@@ -46,8 +49,10 @@ private:
 	TileMap* map;
 
 	bool godMode;
+	bool bDying;
 	int lives;
 	int invulnerableMs; // ms de invulnerabilidad tras el ultimo golpe
+	int dyingMs; // ms de parpadeo tras el ultimo golpe
 
 	bool prevSpace, prevG; // para deteccion de flanco (una accion por pulsacion, no por frame)
 	bool bombRequest;

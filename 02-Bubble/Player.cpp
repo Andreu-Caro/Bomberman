@@ -10,11 +10,12 @@
 #define FALL_STEP 4
 #define MOVE_STEP 4
 #define INVULNERABLE_MS 1200
+#define DEATH_ANIM_MS 2000
 
 
 enum PlayerAnims
 {
-	STAND_LEFT, STAND_RIGHT, MOVE_LEFT, MOVE_RIGHT, JUMP_LEFT, JUMP_RIGHT
+	STAND_LEFT, STAND_RIGHT, MOVE_LEFT, MOVE_RIGHT, JUMP_LEFT, JUMP_RIGHT, HIT_BALLS, DEATH_FINAL
 };
 
 
@@ -33,17 +34,23 @@ Player::~Player()
 void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 {
 	bJumping = false;
+	bDying = false;
 	godMode = false;
 	lives = 3;
 	invulnerableMs = 0;
+	dyingMs = 0;
 	prevSpace = false;
 	prevG = false;
 	bombRequest = false;
 
 	spritesheet.loadFromFile("images/Bomberman.png", TEXTURE_PIXEL_FORMAT_RGBA);
+	//Temporal
+	spritesheet.setMagFilter(GL_NEAREST);
+	spritesheet.setMinFilter(GL_NEAREST);
+	
 	//Tamanny del sprite 4 columnas (0.25) y 7 filas (1.0 / 7.0)
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(0.25f, 1.0f / 7.0f), &spritesheet, &shaderProgram);
-	sprite->setNumberAnimations(6); //Decimos que tenemos 6 animaciones
+	sprite->setNumberAnimations(8); //Decimos que tenemos 8 animaciones
 
 	float unitX = 0.25f; //Ancho de cada frame (1 / 4 columnas)
 	float unitY = 1.0f / 7.0f; //Alto de cada frame (1 / 7 filas)
@@ -76,6 +83,15 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	sprite->setAnimationSpeed(JUMP_RIGHT, 8);
 	sprite->addKeyframe(JUMP_RIGHT, glm::vec2(1.0f * unitX, 3.0f * unitY));
 
+	sprite->setAnimationSpeed(HIT_BALLS, 6);
+	sprite->addKeyframe(HIT_BALLS, glm::vec2(3.0f * unitX, 0.0f * unitY));
+	sprite->addKeyframe(HIT_BALLS, glm::vec2(3.0f * unitX, 1.0f * unitY));
+	sprite->addKeyframe(HIT_BALLS, glm::vec2(3.0f * unitX, 2.0f * unitY));
+
+	sprite->setAnimationSpeed(DEATH_FINAL, 4);
+	sprite->addKeyframe(DEATH_FINAL, glm::vec2(3.0f * unitX, 3.0f * unitY));
+	sprite->addKeyframe(DEATH_FINAL, glm::vec2(3.0f * unitX, 4.0f * unitY));
+
 	sprite->changeAnimation(STAND_LEFT);	//Antes 0
 	tileMapDispl = tileMapPos;
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
@@ -84,6 +100,15 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 void Player::update(int deltaTime)
 {
 	sprite->update(deltaTime);
+
+	if (dyingMs > 0)
+	{
+		dyingMs -= deltaTime;
+		if (dyingMs <= 0)
+			bDying = false;
+		sprite->update(deltaTime);
+		return;
+	}
 
 	if (invulnerableMs > 0)
 		invulnerableMs -= deltaTime;
@@ -210,9 +235,15 @@ bool Player::consumeBombRequest()
 
 void Player::hit()
 {
-	if (godMode || invulnerableMs > 0)
+	if (godMode || invulnerableMs > 0 || dyingMs > 0)
 		return;
 	lives--;
+	dyingMs = DEATH_ANIM_MS;
+	bDying = true;
+	if (lives > 0)
+		sprite->changeAnimation(HIT_BALLS);
+	else
+		sprite->changeAnimation(DEATH_FINAL);
 	invulnerableMs = INVULNERABLE_MS;
 }
 

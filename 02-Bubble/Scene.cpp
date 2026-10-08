@@ -40,12 +40,28 @@ Scene::~Scene()
 			delete bombs[i];
 	}
 	bombs.clear();
+	/*
+	for (unsigned int i = 0; i < enemies.size(); i++)
+	{
+		if (enemies[i] != NULL)
+			delete enemies[i];
+	}
+	enemies.clear();
+	*/
 }
 
 
 void Scene::init()
 {
 	initShaders();
+
+	if (map != NULL) { delete map; map = NULL; }
+	if (player != NULL) { delete player; player = NULL; }
+	for (size_t i = 0; i < bombs.size(); ++i) delete bombs[i];
+	bombs.clear();
+	for (size_t i = 0; i < enemies.size(); ++i) delete enemies[i];
+	enemies.clear();
+
 	map = TileMap::createTileMap("levels/level01.txt", glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
 	player = new Player();
 	player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
@@ -59,6 +75,8 @@ void Scene::init()
 	//enemies.push_back(enemy1);
 
 	currentTime = 0.0f;
+	bDropBombPressed = false;
+	updateCamera();
 }
 
 void Scene::update(int deltaTime)
@@ -76,7 +94,17 @@ void Scene::update(int deltaTime)
 	{
 		bDropBombPressed = false;
 	}
+	bool wasDying = player->isDying();
 	player->update(deltaTime);
+
+	/*
+	for (size_t i = 0; i < enemies.size(); ++i)
+	{
+		if (enemies[i] != NULL)
+			enemies[i]->update(deltaTime);
+	}
+	*/
+
 
 	for (size_t i = 0; i < bombs.size(); )
 	{
@@ -94,69 +122,74 @@ void Scene::update(int deltaTime)
 	}
 	glm::vec2 playerPos = player->getPosition();
 	glm::vec2 playerSize = glm::vec2(32, 32);
-	/*
-	for (size_t i = 0; i < enemies.size(); ++i)
-	{
-		if (enemies[i] != NULL && enemies[i]->isAlive())
-		{
-			glm::vec2 enemyPos = enemies[i]->getPosition();
-			glm::vec2 enemySize = glm::vec2(32, 32);
 
-			if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize))
+	if (!player->isDying())
+	{
+		/*
+		for (size_t i = 0; i < enemies.size(); ++i)
+		{
+			if (enemies[i] != NULL && enemies[i]->isAlive())
 			{
-				player->hit();
+				glm::vec2 enemyPos = enemies[i]->getPosition();
+				glm::vec2 enemySize = glm::vec2(32, 32);
+				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize))
+				{
+					player->hit();
+				}
+			}
+		}
+		*/
+
+		for (size_t i = 0; i < bombs.size(); ++i)
+		{
+			if (bombs[i]->getState() == BOMB_EXPLODING)
+			{
+				glm::vec2 bombPos = bombs[i]->getPosition();
+				int blastRadius = bombs[i]->getBlastRadius();
+				int tileSize = 32;
+
+				// Check Centro
+				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
+				{
+					player->hit();
+				}
+
+				// Check Brazos de la explosión
+				for (int r = 1; r <= blastRadius; ++r)
+				{
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
+						player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
+						player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
+						player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
+						player->hit();
+				}
 			}
 		}
 	}
-	*/
+	bool stillDying = player->isDying();
 
-	for (size_t i = 0; i < bombs.size(); ++i)
+	// Solo entramos aqui el frame EXACTO en que la animacion de morir termina
+	if (wasDying && !stillDying)
 	{
-		if (bombs[i]->getState() == BOMB_EXPLODING)
+		if (player->getLives() > 0)
 		{
-			glm::vec2 bombPos = bombs[i]->getPosition();
-			int blastRadius = bombs[i]->getBlastRadius();
-			int tileSize = 32;
-
-			// Check Centro
-			if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
-			{
-				player->hit();
-			}
-
-			// Check Brazos de la explosión
-			for (int r = 1; r <= blastRadius; ++r)
-			{
-				// Izquierda
-				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
-					player->hit();
-				// Derecha
-				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
-					player->hit();
-				// Arriba
-				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
-					player->hit();
-				// Abajo
-				if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
-					player->hit();
-			}
+			player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(),
+				INIT_PLAYER_Y_TILES * map->getTileSize()));
+		}
+		else
+		{
+			/*
+			* TODO FUTURO: NAVEGACIÓN AL MENÚ
+			* Game::instance().changeState(PLAYING_STATE_MENU);
+			*/
+			init();
+			return;
 		}
 	}
-
-	if (player->getLives() <= 0)
-	{
-		// Liberar memoria previa y reiniciar nivel
-		if (map != NULL) delete map;
-		if (player != NULL) delete player;
-		for (size_t i = 0; i < bombs.size(); ++i) delete bombs[i];
-		bombs.clear();
-		for (size_t i = 0; i < enemies.size(); ++i) delete enemies[i];
-		enemies.clear();
-
-		// Cargar el nivel desde cero
-		init();
-		return;
-	}
+	
 	updateCamera();
 }
 
