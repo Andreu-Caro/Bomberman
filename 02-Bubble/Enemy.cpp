@@ -1,17 +1,15 @@
 #include "Enemy.h"
 
-
 #define MOVE_STEP 1
 #define FALL_STEP 4
 
-
 enum EnemyAnim { ENEMY_STAND };
-
 
 Enemy::Enemy()
 {
 	sprite = NULL;
 	map = NULL;
+	bCheckLedges = false;
 }
 
 Enemy::~Enemy()
@@ -26,10 +24,9 @@ void Enemy::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLocalPos, 
 	posEnemy = startLocalPos;
 	dir = -1;
 	alive = true;
+	bCheckLedges = false;
 
 	spritesheet.loadFromFile("images/varied.png", TEXTURE_PIXEL_FORMAT_RGBA);
-	// varied.png es un grid 2x2 de 32x32 -> sizeInSpritesheet (0.5, 0.5)
-	// celda superior derecha (0.5, 0.0) = la criatura marron
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(0.5f, 0.5f), &spritesheet, &shaderProgram);
 	sprite->setNumberAnimations(1);
 	sprite->setAnimationSpeed(ENEMY_STAND, 4);
@@ -45,7 +42,17 @@ void Enemy::update(int deltaTime)
 
 	sprite->update(deltaTime);
 
-	// --- Patrulla horizontal, rebote en paredes ---
+	if (bCheckLedges)
+	{
+		int nextX = posEnemy.x + (dir > 0 ? 32 : -MOVE_STEP);
+		glm::ivec2 checkFeetPos = glm::ivec2(nextX, posEnemy.y + 32);
+
+		if (!map->collisionMoveDown(checkFeetPos, glm::ivec2(1, 1), &checkFeetPos.y))
+		{
+			dir = -dir;
+		}
+	}
+
 	posEnemy.x += dir * MOVE_STEP;
 	if (dir < 0 && map->collisionMoveLeft(posEnemy, glm::ivec2(32, 32)))
 	{
@@ -58,7 +65,6 @@ void Enemy::update(int deltaTime)
 		dir = -1;
 	}
 
-	// --- Gravedad, para que quede apoyado en el suelo ---
 	posEnemy.y += FALL_STEP;
 	map->collisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y);
 

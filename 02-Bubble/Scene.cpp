@@ -4,10 +4,10 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "Scene.h"
 #include "Game.h"
+#include "Enemy.h" 
 
 #define SCREEN_X 32
 #define SCREEN_Y 16
-
 #define INIT_PLAYER_X_TILES 4
 #define INIT_PLAYER_Y_TILES 10
 
@@ -17,7 +17,6 @@ static bool checkAABBCollision(const glm::vec2& posA, const glm::vec2& sizeA,
 	return (posA.x < posB.x + sizeB.x && posA.x + sizeA.x > posB.x &&
 		posA.y < posB.y + sizeB.y && posA.y + sizeA.y > posB.y);
 }
-
 
 Scene::Scene()
 {
@@ -30,26 +29,25 @@ Scene::Scene()
 Scene::~Scene()
 {
 	texProgram.free();
-	if(map != NULL)
+	if (map != NULL)
 		delete map;
-	if(player != NULL)
+	if (player != NULL)
 		delete player;
+
 	for (unsigned int i = 0; i < bombs.size(); i++)
 	{
 		if (bombs[i] != NULL)
 			delete bombs[i];
 	}
 	bombs.clear();
-	/*
+
 	for (unsigned int i = 0; i < enemies.size(); i++)
 	{
 		if (enemies[i] != NULL)
 			delete enemies[i];
 	}
 	enemies.clear();
-	*/
 }
-
 
 void Scene::init()
 {
@@ -69,11 +67,28 @@ void Scene::init()
 	player->setTileMap(map);
 	player->setBombs(&bombs);
 
-	//Enemy* enemy1 = new Enemy();
-	// init(tileMapPos, startLocalPos, shaderProgram)
-	//enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(128, 64), texProgram);
-	//enemy1->setTileMap(map);
-	//enemies.push_back(enemy1);
+	int tileSize = map->getTileSize();
+
+
+	Enemy* enemy1 = new Enemy();
+	enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
+	enemy1->setTileMap(map);
+	enemy1->setCheckLedges(true);
+	enemies.push_back(enemy1);
+
+
+	Enemy* enemy2 = new Enemy();
+	enemy2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(1 * tileSize, 9 * tileSize), texProgram);
+	enemy2->setTileMap(map);
+	enemy2->setCheckLedges(true);
+	enemies.push_back(enemy2);
+
+
+	Enemy* enemy3 = new Enemy();
+	enemy3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
+	enemy3->setTileMap(map);
+	enemy3->setCheckLedges(false); 
+	enemies.push_back(enemy3);
 
 	currentTime = 0.0f;
 	bDropBombPressed = false;
@@ -83,6 +98,7 @@ void Scene::init()
 void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
+
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
 		if (!bDropBombPressed)
@@ -95,17 +111,15 @@ void Scene::update(int deltaTime)
 	{
 		bDropBombPressed = false;
 	}
+
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
-	/*
 	for (size_t i = 0; i < enemies.size(); ++i)
 	{
-		if (enemies[i] != NULL)
+		if (enemies[i] != NULL && enemies[i]->isAlive())
 			enemies[i]->update(deltaTime);
 	}
-	*/
-
 
 	for (size_t i = 0; i < bombs.size(); )
 	{
@@ -121,25 +135,25 @@ void Scene::update(int deltaTime)
 			++i;
 		}
 	}
+
 	glm::vec2 playerPos = player->getPosition();
 	glm::vec2 playerSize = glm::vec2(32, 32);
 
 	if (!player->isDying())
 	{
-		/*
+		// Colisión Jugador vs Enemigos
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
 			if (enemies[i] != NULL && enemies[i]->isAlive())
 			{
 				glm::vec2 enemyPos = enemies[i]->getPosition();
-				glm::vec2 enemySize = glm::vec2(32, 32);
+				glm::vec2 enemySize = enemies[i]->getSize();
 				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize))
 				{
 					player->hit();
 				}
 			}
 		}
-		*/
 
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
@@ -149,48 +163,58 @@ void Scene::update(int deltaTime)
 				int blastRadius = bombs[i]->getBlastRadius();
 				int tileSize = 32;
 
-				// Check Centro
 				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
 				{
 					player->hit();
 				}
 
-				// Check Brazos de la explosión
 				for (int r = 1; r <= blastRadius; ++r)
 				{
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
-						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
-						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
-						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
-						player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) player->hit();
+				}
+
+				// --- Daño a los Enemigos ---
+				for (size_t j = 0; j < enemies.size(); ++j)
+				{
+					if (enemies[j] != NULL && enemies[j]->isAlive())
+					{
+						glm::vec2 ePos = enemies[j]->getPosition();
+						glm::vec2 eSize = enemies[j]->getSize();
+
+						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize)))
+							enemies[j]->kill();
+
+						for (int r = 1; r <= blastRadius; ++r)
+						{
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
+						}
+					}
 				}
 			}
 		}
 	}
+
 	bool stillDying = player->isDying();
 
-	// Solo entramos aqui el frame EXACTO en que la animacion de morir termina
 	if (wasDying && !stillDying)
 	{
 		if (player->getLives() > 0)
 		{
-			player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(),
-				INIT_PLAYER_Y_TILES * map->getTileSize()));
+			player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
 		}
 		else
 		{
-			/*
-			* TODO FUTURO: NAVEGACIÓN AL MENÚ
-			* Game::instance().changeState(PLAYING_STATE_MENU);
-			*/
 			init();
 			return;
 		}
 	}
-	
+
 	updateCamera();
 }
 
@@ -200,7 +224,7 @@ void Scene::dropBomb()
 		return;
 
 	glm::vec2 playerPos = player->getPosition();
-	int renderSize = 32; // Coincidir con el tamaño de render del personaje
+	int renderSize = 32;
 
 	int tileX = int(playerPos.x + renderSize / 2.0f) / renderSize;
 	int tileY = int(playerPos.y + renderSize / 2.0f) / renderSize;
@@ -213,7 +237,7 @@ void Scene::dropBomb()
 			return;
 	}
 
-	Bomb* newBomb = new Bomb();
+	Bomb* newBomb = new Bomb(); // Corregida declaración del puntero
 	newBomb->init(glm::ivec2(SCREEN_X, SCREEN_Y), bombTilePos, map->getTileSize(), texProgram);
 	bombs.push_back(newBomb);
 }
@@ -265,12 +289,17 @@ void Scene::render()
 	texProgram.setUniformMatrix4f("modelview", modelview);
 	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
 
-	// Renderizado de objetos con la matriz de proyección con zoom
 	map->render();
 
 	for (size_t i = 0; i < bombs.size(); ++i)
 	{
 		bombs[i]->render();
+	}
+
+	for (size_t i = 0; i < enemies.size(); ++i)
+	{
+		if (enemies[i] != NULL)
+			enemies[i]->render();
 	}
 
 	player->render();
@@ -281,13 +310,13 @@ void Scene::initShaders()
 	Shader vShader, fShader;
 
 	vShader.initFromFile(VERTEX_SHADER, "shaders/texture.vert");
-	if(!vShader.isCompiled())
+	if (!vShader.isCompiled())
 	{
 		cout << "Vertex Shader Error" << endl;
 		cout << "" << vShader.log() << endl << endl;
 	}
 	fShader.initFromFile(FRAGMENT_SHADER, "shaders/texture.frag");
-	if(!fShader.isCompiled())
+	if (!fShader.isCompiled())
 	{
 		cout << "Fragment Shader Error" << endl;
 		cout << "" << fShader.log() << endl << endl;
@@ -296,7 +325,7 @@ void Scene::initShaders()
 	texProgram.addShader(vShader);
 	texProgram.addShader(fShader);
 	texProgram.link();
-	if(!texProgram.isLinked())
+	if (!texProgram.isLinked())
 	{
 		cout << "Shader Linking Error" << endl;
 		cout << "" << texProgram.log() << endl << endl;
@@ -305,6 +334,3 @@ void Scene::initShaders()
 	vShader.free();
 	fShader.free();
 }
-
-
-
