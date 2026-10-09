@@ -4,11 +4,13 @@
 
 #include <GLFW/glfw3.h>
 #include "Scene.h"
+#include "Menu.h"
 
 
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
+enum GameState { STATE_MENU, STATE_PLAYING, STATE_INSTRUCTIONS, STATE_CREDITS };
 
 // Game is a singleton (a class with a single instance) that represents our whole application
 
@@ -41,10 +43,14 @@ public:
 	bool getKey(int key) const;
 
 private:
+	void initMenuShader();
 	bool bPlay; // Continue to play game?
 	bool keys[GLFW_KEY_LAST+1]; // Store key states so that 
 							    // we can have access at any time
+	GameState state;
 	Scene scene;
+	Menu menu;
+	ShaderProgram menuProgram;
 
 };
 
