@@ -106,18 +106,13 @@ void Player::setBombs(std::vector<Bomb*>* bombs)
 bool Player::collisionWithBomb(const glm::vec2& position)
 {
 	if (bombs == NULL)
-	{
 		return false;
-	}
 
 	glm::vec2 playerSize(32.f, 32.f);
 
 	for (Bomb* bomb : *bombs)
 	{
-		if (bomb == NULL)
-			continue;
-
-		if (!bomb->isBlocking())
+		if (bomb == NULL || !bomb->isBlocking())
 			continue;
 
 		glm::vec2 bombPosition = glm::vec2(
@@ -127,13 +122,22 @@ bool Player::collisionWithBomb(const glm::vec2& position)
 
 		glm::vec2 bombSize(32.f, 32.f);
 
-		bool collision =
+		bool currentlyInside =
+			posPlayer.x < bombPosition.x + bombSize.x &&
+			posPlayer.x + playerSize.x > bombPosition.x &&
+			posPlayer.y < bombPosition.y + bombSize.y &&
+			posPlayer.y + playerSize.y > bombPosition.y;
+
+		if (currentlyInside)
+			continue;
+
+		bool willCollide =
 			position.x < bombPosition.x + bombSize.x &&
 			position.x + playerSize.x > bombPosition.x &&
 			position.y < bombPosition.y + bombSize.y &&
 			position.y + playerSize.y > bombPosition.y;
 
-		if (collision)
+		if (willCollide)
 			return true;
 	}
 
