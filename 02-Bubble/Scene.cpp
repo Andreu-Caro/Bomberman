@@ -95,6 +95,30 @@ void Scene::init()
 	updateCamera();
 }
 
+void Scene::resetLevel()
+{
+	if (map != NULL)
+	{
+		delete map;
+		map = NULL;
+	}
+	map = TileMap::createTileMap("levels/level01.txt", glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
+
+	// Limpiamos las bombas que hubiera activas
+	for (size_t i = 0; i < bombs.size(); i++)
+		delete bombs[i];
+	bombs.clear();
+
+	// TODO cuando actives los enemigos: destruirlos y volver a crearlos
+	// en sus posiciones iniciales, igual que haces en Scene::init()
+	// for (size_t i = 0; i < enemies.size(); i++) delete enemies[i];
+	// enemies.clear();
+	// enemies.push_back(new Enemy()); enemies.back()->init(...); enemies.back()->setTileMap(map);
+
+	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
+	player->setTileMap(map);
+}
+
 void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
@@ -206,11 +230,11 @@ void Scene::update(int deltaTime)
 	{
 		if (player->getLives() > 0)
 		{
-			player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
+			resetLevel();
 		}
 		else
 		{
-			init();
+			Game::instance().goToMenu();
 			return;
 		}
 	}
@@ -334,3 +358,4 @@ void Scene::initShaders()
 	vShader.free();
 	fShader.free();
 }
+

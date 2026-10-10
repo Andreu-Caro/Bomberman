@@ -32,6 +32,7 @@ public:
 	void init();
 	bool update(int deltaTime);
 	void render();
+	void goToMenu() { state = STATE_MENU; }
 	
 	// Input callback methods
 	void keyPressed(int key);
@@ -44,6 +45,7 @@ public:
 
 private:
 	void initMenuShader();
+	
 	bool bPlay; // Continue to play game?
 	bool keys[GLFW_KEY_LAST+1]; // Store key states so that 
 							    // we can have access at any time

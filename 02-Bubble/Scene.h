@@ -42,6 +42,8 @@ private:
 
 	bool bDropBombPressed;
 
+	void resetLevel(); // Resetea el nivel a su estado inicial (mapa, jugador, enemigos, bombas, etc.)
+
 };
 
 
