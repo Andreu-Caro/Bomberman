@@ -51,21 +51,22 @@ void Enemy::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLocalPos, 
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(unitX, unitY), &spritesheet, &shaderProgram);
 	sprite->setNumberAnimations(3);
 
-	// 1. Caminar Izquierda
+	// 1. Caminar Izquierda (Fila 0, Cols 0 y 1)
 	sprite->setAnimationSpeed(ENEMY_MOVE_LEFT, 6);
 	sprite->addKeyframe(ENEMY_MOVE_LEFT, glm::vec2(0.0f * unitX, 0.0f * unitY));
 	sprite->addKeyframe(ENEMY_MOVE_LEFT, glm::vec2(1.0f * unitX, 0.0f * unitY));
 
-	// 2. Caminar Derecha (mismos cuadros que izquierda)
+	// 2. Caminar Derecha (Fila 0, Cols 0 y 1)
 	sprite->setAnimationSpeed(ENEMY_MOVE_RIGHT, 6);
 	sprite->addKeyframe(ENEMY_MOVE_RIGHT, glm::vec2(0.0f * unitX, 0.0f * unitY));
 	sprite->addKeyframe(ENEMY_MOVE_RIGHT, glm::vec2(1.0f * unitX, 0.0f * unitY));
 
-	// 3. Muerte por Bomba
-	sprite->setAnimationSpeed(ENEMY_DIE, 8);
-	sprite->addKeyframe(ENEMY_DIE, glm::vec2(1.0f * unitX, 1.0f * unitY));
-	sprite->addKeyframe(ENEMY_DIE, glm::vec2(2.0f * unitX, 1.0f * unitY));
-	sprite->addKeyframe(ENEMY_DIE, glm::vec2(3.0f * unitX, 1.0f * unitY));
+	// 3. ANIMACIÓN DE MUERTE / EXPLOSIÓN (Fila 1 completa: Cols 0, 1, 2 y 3)
+	sprite->setAnimationSpeed(ENEMY_DIE, 7);
+	sprite->addKeyframe(ENEMY_DIE, glm::vec2(0.0f * unitX, 1.0f * unitY)); // Pose de impacto
+	sprite->addKeyframe(ENEMY_DIE, glm::vec2(1.0f * unitX, 1.0f * unitY)); // Blanco / Derretimiento 1
+	sprite->addKeyframe(ENEMY_DIE, glm::vec2(2.0f * unitX, 1.0f * unitY)); // Blanco / Derretimiento 2
+	sprite->addKeyframe(ENEMY_DIE, glm::vec2(3.0f * unitX, 1.0f * unitY)); // Destello / Desaparición
 
 	sprite->changeAnimation(ENEMY_MOVE_LEFT);
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posEnemy.x), float(tileMapDispl.y + posEnemy.y)));
