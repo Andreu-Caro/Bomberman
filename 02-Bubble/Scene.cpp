@@ -4,7 +4,9 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "Scene.h"
 #include "Game.h"
-#include "Enemy.h" 
+#include "Enemy.h"
+
+using namespace std;
 
 #define SCREEN_X 32
 #define SCREEN_Y 16
@@ -69,13 +71,11 @@ void Scene::init()
 
 	int tileSize = map->getTileSize();
 
-
 	Enemy* enemy1 = new Enemy();
 	enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
 	enemy1->setTileMap(map);
 	enemy1->setCheckLedges(true);
 	enemies.push_back(enemy1);
-
 
 	Enemy* enemy2 = new Enemy();
 	enemy2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(1 * tileSize, 9 * tileSize), texProgram);
@@ -83,11 +83,10 @@ void Scene::init()
 	enemy2->setCheckLedges(true);
 	enemies.push_back(enemy2);
 
-
 	Enemy* enemy3 = new Enemy();
 	enemy3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
 	enemy3->setTileMap(map);
-	enemy3->setCheckLedges(false); 
+	enemy3->setCheckLedges(false);
 	enemies.push_back(enemy3);
 
 	currentTime = 0.0f;
@@ -104,16 +103,41 @@ void Scene::resetLevel()
 	}
 	map = TileMap::createTileMap("levels/level01.txt", glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
 
-	// Limpiamos las bombas que hubiera activas
+	// Limpiar bombas activas
 	for (size_t i = 0; i < bombs.size(); i++)
-		delete bombs[i];
+	{
+		if (bombs[i] != NULL)
+			delete bombs[i];
+	}
 	bombs.clear();
 
-	// TODO cuando actives los enemigos: destruirlos y volver a crearlos
-	// en sus posiciones iniciales, igual que haces en Scene::init()
-	// for (size_t i = 0; i < enemies.size(); i++) delete enemies[i];
-	// enemies.clear();
-	// enemies.push_back(new Enemy()); enemies.back()->init(...); enemies.back()->setTileMap(map);
+	// Limpiar y re-crear enemigos en sus posiciones iniciales
+	for (size_t i = 0; i < enemies.size(); i++)
+	{
+		if (enemies[i] != NULL)
+			delete enemies[i];
+	}
+	enemies.clear();
+
+	int tileSize = map->getTileSize();
+
+	Enemy* enemy1 = new Enemy();
+	enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
+	enemy1->setTileMap(map);
+	enemy1->setCheckLedges(true);
+	enemies.push_back(enemy1);
+
+	Enemy* enemy2 = new Enemy();
+	enemy2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(1 * tileSize, 9 * tileSize), texProgram);
+	enemy2->setTileMap(map);
+	enemy2->setCheckLedges(true);
+	enemies.push_back(enemy2);
+
+	Enemy* enemy3 = new Enemy();
+	enemy3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
+	enemy3->setTileMap(map);
+	enemy3->setCheckLedges(false);
+	enemies.push_back(enemy3);
 
 	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
 	player->setTileMap(map);
@@ -123,6 +147,7 @@ void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
 
+	// Control de disparo de bomba
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
 		if (!bDropBombPressed)
@@ -139,12 +164,14 @@ void Scene::update(int deltaTime)
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
+	// Actualizar enemigos vivos
 	for (size_t i = 0; i < enemies.size(); ++i)
 	{
 		if (enemies[i] != NULL && enemies[i]->isAlive())
 			enemies[i]->update(deltaTime);
 	}
 
+	// Actualizar bombas
 	for (size_t i = 0; i < bombs.size(); )
 	{
 		bombs[i]->update(deltaTime);
@@ -165,10 +192,10 @@ void Scene::update(int deltaTime)
 
 	if (!player->isDying())
 	{
-		// Colisión Jugador vs Enemigos
+		// 1. Colisión Jugador vs Enemigos
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
-			if (enemies[i] != NULL && enemies[i]->isAlive())
+			if (enemies[i] != NULL && enemies[i]->isAlive() && !enemies[i]->isDying())
 			{
 				glm::vec2 enemyPos = enemies[i]->getPosition();
 				glm::vec2 enemySize = enemies[i]->getSize();
@@ -179,6 +206,7 @@ void Scene::update(int deltaTime)
 			}
 		}
 
+		// 2. Colisión Explosión vs Jugador y Enemigos
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
 			if (bombs[i]->getState() == BOMB_EXPLODING)
@@ -187,6 +215,7 @@ void Scene::update(int deltaTime)
 				int blastRadius = bombs[i]->getBlastRadius();
 				int tileSize = 32;
 
+				// --- Daño al Jugador ---
 				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
 				{
 					player->hit();
@@ -203,7 +232,7 @@ void Scene::update(int deltaTime)
 				// --- Daño a los Enemigos ---
 				for (size_t j = 0; j < enemies.size(); ++j)
 				{
-					if (enemies[j] != NULL && enemies[j]->isAlive())
+					if (enemies[j] != NULL && enemies[j]->isAlive() && !enemies[j]->isDying())
 					{
 						glm::vec2 ePos = enemies[j]->getPosition();
 						glm::vec2 eSize = enemies[j]->getSize();
@@ -226,6 +255,7 @@ void Scene::update(int deltaTime)
 
 	bool stillDying = player->isDying();
 
+	// Transición al terminar la animación de muerte del jugador
 	if (wasDying && !stillDying)
 	{
 		if (player->getLives() > 0)
@@ -261,7 +291,7 @@ void Scene::dropBomb()
 			return;
 	}
 
-	Bomb* newBomb = new Bomb(); // Corregida declaración del puntero
+	Bomb* newBomb = new Bomb();
 	newBomb->init(glm::ivec2(SCREEN_X, SCREEN_Y), bombTilePos, map->getTileSize(), texProgram);
 	bombs.push_back(newBomb);
 }
@@ -358,4 +388,3 @@ void Scene::initShaders()
 	vShader.free();
 	fShader.free();
 }
-

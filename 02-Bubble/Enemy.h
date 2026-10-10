@@ -4,6 +4,13 @@
 #include "Sprite.h"
 #include "TileMap.h"
 
+enum EnemyAnims
+{
+	ENEMY_MOVE_LEFT,
+	ENEMY_MOVE_RIGHT,
+	ENEMY_DIE
+};
+
 class Enemy
 {
 public:
@@ -15,19 +22,26 @@ public:
 	void render();
 
 	void setTileMap(TileMap* tileMap) { map = tileMap; }
-	void setCheckLedges(bool check) { bCheckLedges = check; } // Si es true, da la vuelta en los bordes
+	void setCheckLedges(bool check) { bCheckLedges = check; }
 
 	glm::ivec2 getPosition() const { return posEnemy; }
 	glm::ivec2 getSize() const { return glm::ivec2(32, 32); }
 
 	bool isAlive() const { return alive; }
-	void kill() { alive = false; }
+	bool isDying() const { return bDying; }
+	void kill();
 
 private:
 	glm::ivec2 tileMapDispl, posEnemy;
-	int dir; // -1 izquierda, +1 derecha
+	float subPixelX;
+	int dir;
 	bool alive;
+	bool bDying;
+	int dyingMs;
 	bool bCheckLedges;
+
+	bool bPaused;
+	int stateTimerMs;
 
 	Texture spritesheet;
 	Sprite* sprite;
