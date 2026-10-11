@@ -3,6 +3,7 @@
 #include <GL/glew.h>
 #include "Player.h"
 #include "Game.h"
+#include "BombCollision.h"
 
 #define JUMP_HEIGHT 64 
 #define JUMP_ANGLE_STEP 12
@@ -169,6 +170,8 @@ void Player::update(int deltaTime)
 			bJumping = false;
 			posPlayer.y = startY;
 			bOnGround = map->collisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y);
+			if (!bOnGround && bombs != NULL)
+				bOnGround = bombsCollisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y, *bombs);
 		}
 		else
 		{
@@ -193,6 +196,8 @@ void Player::update(int deltaTime)
 			{
 				posPlayer.y = nextY;
 				bOnGround = map->collisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y);
+				if (!bOnGround && bombs != NULL)
+					bOnGround = bombsCollisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y, *bombs);
 				if (bOnGround)
 					bJumping = false;
 			}
@@ -202,6 +207,8 @@ void Player::update(int deltaTime)
 	{
 		posPlayer.y += FALL_STEP;
 		bOnGround = map->collisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y);
+		if (!bOnGround && bombs != NULL)
+			bOnGround = bombsCollisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y, *bombs);
 
 		if (bOnGround)
 		{

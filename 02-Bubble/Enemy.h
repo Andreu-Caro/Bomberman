@@ -3,6 +3,8 @@
 
 #include "Sprite.h"
 #include "TileMap.h"
+#include <vector>
+#include "Bomb.h"
 
 class Enemy
 {
@@ -16,6 +18,7 @@ public:
 
 	void setTileMap(TileMap* tileMap) { map = tileMap; }
 	void setCheckLedges(bool check) { bCheckLedges = check; } // Si es true, da la vuelta en los bordes
+	void setBombs(vector<Bomb*>* bombs);
 
 	glm::ivec2 getPosition() const { return posEnemy; }
 	glm::ivec2 getSize() const { return glm::ivec2(32, 32); }
@@ -28,6 +31,7 @@ private:
 	int dir; // -1 izquierda, +1 derecha
 	bool alive;
 	bool bCheckLedges;
+	vector<Bomb*>* bombs;
 
 	Texture spritesheet;
 	Sprite* sprite;

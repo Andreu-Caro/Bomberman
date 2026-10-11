@@ -1,4 +1,5 @@
 #include "Enemy.h"
+#include "BombCollision.h"
 
 #define MOVE_STEP 1
 #define FALL_STEP 4
@@ -10,6 +11,7 @@ Enemy::Enemy()
 	sprite = NULL;
 	map = NULL;
 	bCheckLedges = false;
+	bombs = NULL;
 }
 
 Enemy::~Enemy()
@@ -54,21 +56,31 @@ void Enemy::update(int deltaTime)
 	}
 
 	posEnemy.x += dir * MOVE_STEP;
-	if (dir < 0 && map->collisionMoveLeft(posEnemy, glm::ivec2(32, 32)))
+	bool blocked;
+	if (dir < 0 )
 	{
-		posEnemy.x -= dir * MOVE_STEP;
-		dir = 1;
+		blocked = map->collisionMoveLeft(posEnemy, glm::ivec2(32, 32)) || (bombs != NULL && bombsCollisionMoveSide(posEnemy, glm::ivec2(32, 32), *bombs));
+
 	}
-	else if (dir > 0 && map->collisionMoveRight(posEnemy, glm::ivec2(32, 32)))
+	else
+	{
+		blocked = map->collisionMoveRight(posEnemy, glm::ivec2(32, 32)) || (bombs != NULL && bombsCollisionMoveSide(posEnemy, glm::ivec2(32, 32), *bombs));
+	}
+	if (blocked)
 	{
 		posEnemy.x -= dir * MOVE_STEP;
-		dir = -1;
+		dir = -dir;
 	}
 
 	posEnemy.y += FALL_STEP;
 	map->collisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y);
 
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posEnemy.x), float(tileMapDispl.y + posEnemy.y)));
+}
+
+void Enemy::setBombs(vector<Bomb*>* bombs)
+{
+	this->bombs = bombs;
 }
 
 void Enemy::render()

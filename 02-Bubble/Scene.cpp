@@ -74,6 +74,7 @@ void Scene::init()
 	enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
 	enemy1->setTileMap(map);
 	enemy1->setCheckLedges(true);
+	enemy1->setBombs(&bombs);
 	enemies.push_back(enemy1);
 
 
@@ -81,6 +82,7 @@ void Scene::init()
 	enemy2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(1 * tileSize, 9 * tileSize), texProgram);
 	enemy2->setTileMap(map);
 	enemy2->setCheckLedges(true);
+	enemy2->setBombs(&bombs);
 	enemies.push_back(enemy2);
 
 
@@ -88,6 +90,7 @@ void Scene::init()
 	enemy3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
 	enemy3->setTileMap(map);
 	enemy3->setCheckLedges(false); 
+	enemy3->setBombs(&bombs);
 	enemies.push_back(enemy3);
 
 	currentTime = 0.0f;
