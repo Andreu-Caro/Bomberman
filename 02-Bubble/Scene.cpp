@@ -1,10 +1,12 @@
 #include <iostream>
 #include <cmath>
 #include <algorithm>
+#include <cstdlib>
 #include <glm/gtc/matrix_transform.hpp>
 #include "Scene.h"
 #include "Game.h"
 #include "Enemy.h"
+#include "PowerUp.h"
 
 using namespace std;
 
@@ -36,19 +38,17 @@ Scene::~Scene()
 	if (player != NULL)
 		delete player;
 
-	for (unsigned int i = 0; i < bombs.size(); i++)
-	{
-		if (bombs[i] != NULL)
-			delete bombs[i];
-	}
+	for (size_t i = 0; i < bombs.size(); i++)
+		if (bombs[i] != NULL) delete bombs[i];
 	bombs.clear();
 
-	for (unsigned int i = 0; i < enemies.size(); i++)
-	{
-		if (enemies[i] != NULL)
-			delete enemies[i];
-	}
+	for (size_t i = 0; i < enemies.size(); i++)
+		if (enemies[i] != NULL) delete enemies[i];
 	enemies.clear();
+
+	for (size_t i = 0; i < powerups.size(); i++)
+		if (powerups[i] != NULL) delete powerups[i];
+	powerups.clear();
 }
 
 void Scene::init()
@@ -57,10 +57,13 @@ void Scene::init()
 
 	if (map != NULL) { delete map; map = NULL; }
 	if (player != NULL) { delete player; player = NULL; }
+
 	for (size_t i = 0; i < bombs.size(); ++i) delete bombs[i];
 	bombs.clear();
 	for (size_t i = 0; i < enemies.size(); ++i) delete enemies[i];
 	enemies.clear();
+	for (size_t i = 0; i < powerups.size(); ++i) delete powerups[i];
+	powerups.clear();
 
 	map = TileMap::createTileMap("levels/level01.txt", glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
 	player = new Player();
@@ -75,21 +78,18 @@ void Scene::init()
 	enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
 	enemy1->setTileMap(map);
 	enemy1->setCheckLedges(true);
-	enemy1->setBombs(&bombs);
 	enemies.push_back(enemy1);
 
 	Enemy* enemy2 = new Enemy();
 	enemy2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(1 * tileSize, 9 * tileSize), texProgram);
 	enemy2->setTileMap(map);
 	enemy2->setCheckLedges(true);
-	enemy2->setBombs(&bombs);
 	enemies.push_back(enemy2);
 
 	Enemy* enemy3 = new Enemy();
 	enemy3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
 	enemy3->setTileMap(map);
-	enemy3->setCheckLedges(false); 
-	enemy3->setBombs(&bombs);
+	enemy3->setCheckLedges(false);
 	enemies.push_back(enemy3);
 
 	currentTime = 0.0f;
@@ -106,21 +106,14 @@ void Scene::resetLevel()
 	}
 	map = TileMap::createTileMap("levels/level01.txt", glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
 
-	// Limpiar bombas activas
-	for (size_t i = 0; i < bombs.size(); i++)
-	{
-		if (bombs[i] != NULL)
-			delete bombs[i];
-	}
+	for (size_t i = 0; i < bombs.size(); i++) if (bombs[i] != NULL) delete bombs[i];
 	bombs.clear();
 
-	// Limpiar y re-crear enemigos en sus posiciones iniciales
-	for (size_t i = 0; i < enemies.size(); i++)
-	{
-		if (enemies[i] != NULL)
-			delete enemies[i];
-	}
+	for (size_t i = 0; i < enemies.size(); i++) if (enemies[i] != NULL) delete enemies[i];
 	enemies.clear();
+
+	for (size_t i = 0; i < powerups.size(); i++) if (powerups[i] != NULL) delete powerups[i];
+	powerups.clear();
 
 	int tileSize = map->getTileSize();
 
@@ -150,7 +143,6 @@ void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
 
-	// Control de disparo de bomba
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
 		if (!bDropBombPressed)
@@ -179,14 +171,12 @@ void Scene::update(int deltaTime)
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
-	// Actualizar enemigos vivos
 	for (size_t i = 0; i < enemies.size(); ++i)
 	{
 		if (enemies[i] != NULL && enemies[i]->isAlive())
 			enemies[i]->update(deltaTime);
 	}
 
-	// Actualizar bombas
 	for (size_t i = 0; i < bombs.size(); )
 	{
 		bombs[i]->update(deltaTime);
@@ -221,16 +211,50 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// 2. Colisión Explosión vs Jugador y Enemigos
+		// 2. Colisión Explosión vs Jugador, Enemigos y Mapeado
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
 			if (bombs[i]->getState() == BOMB_EXPLODING)
 			{
 				glm::vec2 bombPos = bombs[i]->getPosition();
 				int blastRadius = bombs[i]->getBlastRadius();
-				int tileSize = 32;
+				int tileSize = map->getTileSize();
 
-				// --- Daño al Jugador ---
+				auto checkAndDestroyTile = [&](const glm::vec2& pos) -> bool {
+					int tx = int(pos.x) / tileSize;
+					int ty = int(pos.y) / tileSize;
+					int tileId = map->getTile(tx, ty);
+
+					if (tileId == 3) // Arbusto
+					{
+						map->setTile(tx, ty, 10);
+
+						PowerUp* newPowerUp = new PowerUp();
+						int randomType = rand() % 12;
+						newPowerUp->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(tx * tileSize, ty * tileSize), randomType, texProgram);
+						powerups.push_back(newPowerUp);
+
+						return true; 
+					}
+					else if (tileId != 0 && tileId != 10)
+					{
+						return true;
+					}
+					return false;
+					};
+
+				checkAndDestroyTile(bombPos);
+
+				bool stopLeft = false, stopRight = false, stopUp = false, stopDown = false;
+				for (int r = 1; r <= blastRadius; ++r)
+				{
+					if (!stopLeft)  stopLeft = checkAndDestroyTile(bombPos + glm::vec2(-r * tileSize, 0));
+					if (!stopRight) stopRight = checkAndDestroyTile(bombPos + glm::vec2(r * tileSize, 0));
+					if (!stopUp)    stopUp = checkAndDestroyTile(bombPos + glm::vec2(0, -r * tileSize));
+					if (!stopDown)  stopDown = checkAndDestroyTile(bombPos + glm::vec2(0, r * tileSize));
+				}
+
+				// Daño al Jugador
 				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
 				{
 					player->hit();
@@ -244,7 +268,7 @@ void Scene::update(int deltaTime)
 					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) player->hit();
 				}
 
-				// --- Daño a los Enemigos ---
+				// Daño a Enemigos
 				for (size_t j = 0; j < enemies.size(); ++j)
 				{
 					if (enemies[j] != NULL && enemies[j]->isAlive() && !enemies[j]->isDying())
@@ -266,11 +290,37 @@ void Scene::update(int deltaTime)
 				}
 			}
 		}
+
+		for (size_t i = 0; i < powerups.size(); )
+		{
+			glm::vec2 puPos = powerups[i]->getPosition();
+			glm::vec2 puSize = powerups[i]->getSize();
+
+			if (checkAABBCollision(playerPos, playerSize, puPos, puSize))
+			{
+				int type = powerups[i]->getType();
+
+				if (type == POWERUP_CLOCK)
+				{
+					timeRemainingMs += 60000;
+				}
+				else
+				{
+					player->applyPowerUp(type);
+				}
+
+				delete powerups[i];
+				powerups.erase(powerups.begin() + i);
+			}
+			else
+			{
+				++i;
+			}
+		}
 	}
 
 	bool stillDying = player->isDying();
 
-	// Transición al terminar la animación de muerte del jugador
 	if (wasDying && !stillDying)
 	{
 		if (player->getLives() > 0)
@@ -359,6 +409,12 @@ void Scene::render()
 	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
 
 	map->render();
+
+	for (size_t i = 0; i < powerups.size(); ++i)
+	{
+		if (powerups[i] != NULL)
+			powerups[i]->render();
+	}
 
 	for (size_t i = 0; i < bombs.size(); ++i)
 	{

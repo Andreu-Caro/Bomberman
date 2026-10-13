@@ -4,20 +4,22 @@
 #include <vector>
 #include "TileMap.h"
 
-
 using namespace std;
-
 
 TileMap* TileMap::createTileMap(const string& levelFile, const glm::vec2& minCoords, ShaderProgram& program)
 {
 	TileMap* map = new TileMap(levelFile, minCoords, program);
-
 	return map;
 }
 
-
 TileMap::TileMap(const string& levelFile, const glm::vec2& minCoords, ShaderProgram& program)
 {
+	this->minCoords = minCoords;
+	this->program = &program;
+	vao = 0;
+	vbo = 0;
+	map = NULL;
+
 	loadLevel(levelFile);
 	prepareArrays(minCoords, program);
 }
@@ -28,7 +30,6 @@ TileMap::~TileMap()
 		delete[] map;
 	free();
 }
-
 
 void TileMap::render() const
 {
@@ -43,8 +44,16 @@ void TileMap::render() const
 
 void TileMap::free()
 {
-	glDeleteVertexArrays(1, &vao);
-	glDeleteBuffers(1, &vbo);
+	if (vao != 0)
+	{
+		glDeleteVertexArrays(1, &vao);
+		vao = 0;
+	}
+	if (vbo != 0)
+	{
+		glDeleteBuffers(1, &vbo);
+		vbo = 0;
+	}
 }
 
 bool TileMap::loadLevel(const string& levelFile)
@@ -97,6 +106,9 @@ bool TileMap::loadLevel(const string& levelFile)
 
 void TileMap::prepareArrays(const glm::vec2& minCoords, ShaderProgram& program)
 {
+	// Liberar buffers anteriores en la GPU si venimos de un setTile
+	free();
+
 	int tile;
 	glm::vec2 posTile, texCoordTile[2], halfTexel;
 	vector<float> vertices;
@@ -110,21 +122,21 @@ void TileMap::prepareArrays(const glm::vec2& minCoords, ShaderProgram& program)
 			tile = map[j * mapSize.x + i];
 			if (tile != 0)
 			{
-				// Non-empty tile
 				nTiles++;
 				posTile = glm::vec2(minCoords.x + i * tileSize, minCoords.y + j * tileSize);
 				texCoordTile[0] = glm::vec2(float((tile - 1) % tilesheetSize.x) / tilesheetSize.x, float((tile - 1) / tilesheetSize.x) / tilesheetSize.y);
 				texCoordTile[1] = texCoordTile[0] + tileTexSize;
-				//texCoordTile[0] += halfTexel;
 				texCoordTile[1] -= halfTexel;
-				// First triangle
+
+				// Primer triángulo
 				vertices.push_back(posTile.x); vertices.push_back(posTile.y);
 				vertices.push_back(texCoordTile[0].x); vertices.push_back(texCoordTile[0].y);
 				vertices.push_back(posTile.x + blockSize); vertices.push_back(posTile.y);
 				vertices.push_back(texCoordTile[1].x); vertices.push_back(texCoordTile[0].y);
 				vertices.push_back(posTile.x + blockSize); vertices.push_back(posTile.y + blockSize);
 				vertices.push_back(texCoordTile[1].x); vertices.push_back(texCoordTile[1].y);
-				// Second triangle
+
+				// Segundo triángulo
 				vertices.push_back(posTile.x); vertices.push_back(posTile.y);
 				vertices.push_back(texCoordTile[0].x); vertices.push_back(texCoordTile[0].y);
 				vertices.push_back(posTile.x + blockSize); vertices.push_back(posTile.y + blockSize);
@@ -143,10 +155,6 @@ void TileMap::prepareArrays(const glm::vec2& minCoords, ShaderProgram& program)
 	posLocation = program.bindVertexAttribute("position", 2, 4 * sizeof(float), 0);
 	texCoordLocation = program.bindVertexAttribute("texCoord", 2, 4 * sizeof(float), (void*)(2 * sizeof(float)));
 }
-
-// Collision tests for axis aligned bounding boxes.
-// Method collisionMoveDown also corrects Y coordinate if the box is
-// already intersecting a tile below.
 
 bool TileMap::collisionMoveLeft(const glm::ivec2& pos, const glm::ivec2& size) const
 {
@@ -202,9 +210,7 @@ bool TileMap::collisionMoveDown(const glm::ivec2& pos, const glm::ivec2& size, i
 	return false;
 }
 
-bool TileMap::collisionMoveUp(
-	const glm::ivec2& pos,
-	const glm::ivec2& size) const
+bool TileMap::collisionMoveUp(const glm::ivec2& pos, const glm::ivec2& size) const
 {
 	int x0, x1, y;
 
@@ -221,41 +227,31 @@ bool TileMap::collisionMoveUp(
 	return false;
 }
 
-
 bool TileMap::isSolidTile(int tile) const
 {
-	if (tile == 0 || tile == 10)
+	// Los bloques 0 (vacío), 10 y 24 (power-up) no bloquean el paso
+	if (tile == 0 || tile == 10 || tile == 24)
 		return false;
 
 	return true;
 }
 
+int TileMap::getTile(int x, int y) const
+{
+	if (x < 0 || x >= mapSize.x || y < 0 || y >= mapSize.y)
+		return 0;
+	return map[y * mapSize.x + x];
+}
 
+void TileMap::setTile(int x, int y, int tileId)
+{
+	if (x < 0 || x >= mapSize.x || y < 0 || y >= mapSize.y)
+		return;
 
+	map[y * mapSize.x + x] = tileId;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+	if (program != NULL)
+	{
+		prepareArrays(minCoords, *program);
+	}
+}
