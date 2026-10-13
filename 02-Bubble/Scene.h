@@ -1,7 +1,7 @@
 #ifndef _SCENE_INCLUDE
 #define _SCENE_INCLUDE
 
-
+#include <vector>
 #include <glm/glm.hpp>
 #include "ShaderProgram.h"
 #include "TileMap.h"
@@ -10,14 +10,19 @@
 #include "Enemy.h"
 #include "PowerUp.h"
 
+using namespace std;
 
-// Scene contains all the entities of our game.
-// It is responsible for updating and render them.
-
+struct PillarDestruction
+{
+	int tileX;
+	int currentY;
+	int minY;
+	int timerMs;
+	int intervalMs;
+};
 
 class Scene
 {
-
 public:
 	Scene();
 	~Scene();
@@ -32,8 +37,8 @@ private:
 	void dropBomb();
 
 private:
-	TileMap *map;
-	Player *player;
+	TileMap* map;
+	Player* player;
 	vector<Bomb*> bombs;
 	vector<Enemy*> enemies;
 	ShaderProgram texProgram;
@@ -44,11 +49,11 @@ private:
 	vector<PowerUp*> powerups;
 
 	bool bDropBombPressed;
+	int timeRemainingMs;
 
-	void resetLevel(); // Resetea el nivel a su estado inicial (mapa, jugador, enemigos, bombas, etc.)
+	void resetLevel();
 
+	std::vector<PillarDestruction> activePillarDestructions;
 };
 
-
 #endif // _SCENE_INCLUDE
-

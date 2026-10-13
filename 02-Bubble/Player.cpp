@@ -4,6 +4,8 @@
 #include "Player.h"
 #include "Game.h"
 #include "BombCollision.h"
+#include "PowerUp.h"
+
 
 #define JUMP_HEIGHT 96 
 #define JUMP_ANGLE_STEP 12
