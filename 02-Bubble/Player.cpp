@@ -37,7 +37,7 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	bJumping = false;
 	bDying = false;
 	godMode = false;
-	lives = 3;
+	lives = 1;
 	invulnerableMs = 0;
 	dyingMs = 0;
 	prevSpace = false;

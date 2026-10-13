@@ -7,11 +7,13 @@ void Game::init()
 {
 	bPlay = true;
 	state = STATE_MENU;
+	gameoverTime = 0.0f;
 	for (int i = 0; i <= GLFW_KEY_LAST; i++)
 		keys[i] = false;
 	glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
 	initMenuShader();
 	menu.init(menuProgram);
+	gameOver.init(menuProgram);
 	scene.init();
 }
 
@@ -41,6 +43,18 @@ bool Game::update(int deltaTime)
 		break;
 	case STATE_PLAYING:
 		scene.update(deltaTime);
+		if (scene.isGameOver()) {
+			state = STATE_GAME_OVER;
+			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
+		}
+		break;
+	case STATE_GAME_OVER:
+		gameOver.update(deltaTime);
+		gameoverTime += deltaTime;
+		if (gameoverTime >= 20000) { // 20 segundos
+			state = STATE_MENU;
+			gameoverTime = 0.0f; // Reiniciamos el temporizador al volver al menú
+		}
 		break;
 	case STATE_INSTRUCTIONS:
 	case STATE_CREDITS:
@@ -64,6 +78,10 @@ void Game::render()
 		glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
 		scene.render();
 		break;
+	case STATE_GAME_OVER:
+		glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+		gameOver.render();
+		break;
 	case STATE_INSTRUCTIONS:
 		// TODO: Instructions.render() (ver nota abajo)
 		break;
@@ -85,6 +103,16 @@ void Game::keyPressed(int key)
 			bPlay = false;
 		else
 			state = STATE_MENU;
+		return;
+	}
+
+	if (state == STATE_GAME_OVER)
+	{
+		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
+		{
+			state = STATE_MENU;
+			gameoverTime = 0.0f;
+		}
 		return;
 	}
 

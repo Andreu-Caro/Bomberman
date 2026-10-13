@@ -691,3 +691,8 @@ void Scene::initShaders()
 	vShader.free();
 	fShader.free();
 }
+
+bool Scene::isGameOver() const
+{
+	return (player->getLives() <= 0 && !player->isDying());
+}

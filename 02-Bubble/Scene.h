@@ -30,11 +30,13 @@ public:
 	void init();
 	void update(int deltaTime);
 	void render();
+	bool isGameOver() const;
 
 private:
 	void initShaders();
 	void updateCamera();
 	void dropBomb();
+
 
 private:
 	TileMap* map;

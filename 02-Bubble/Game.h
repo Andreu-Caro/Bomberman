@@ -5,12 +5,13 @@
 #include <GLFW/glfw3.h>
 #include "Scene.h"
 #include "Menu.h"
+#include "GameOver.h"
 
 
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
-enum GameState { STATE_MENU, STATE_PLAYING, STATE_INSTRUCTIONS, STATE_CREDITS };
+enum GameState { STATE_MENU, STATE_PLAYING, STATE_INSTRUCTIONS, STATE_CREDITS, STATE_GAME_OVER };
 
 // Game is a singleton (a class with a single instance) that represents our whole application
 
@@ -33,6 +34,7 @@ public:
 	bool update(int deltaTime);
 	void render();
 	void goToMenu() { state = STATE_MENU; }
+	void goToDead() { state = STATE_GAME_OVER; gameoverTime = 0.0f; }
 	
 	// Input callback methods
 	void keyPressed(int key);
@@ -49,7 +51,9 @@ private:
 	bool bPlay; // Continue to play game?
 	bool keys[GLFW_KEY_LAST+1]; // Store key states so that 
 							    // we can have access at any time
+	float gameoverTime; // Time since game over screen was shown
 	GameState state;
+	GameOver gameOver;
 	Scene scene;
 	Menu menu;
 	ShaderProgram menuProgram;
