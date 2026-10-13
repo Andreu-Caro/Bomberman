@@ -75,21 +75,18 @@ void Scene::init()
 	enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
 	enemy1->setTileMap(map);
 	enemy1->setCheckLedges(true);
-	enemy1->setBombs(&bombs);
 	enemies.push_back(enemy1);
 
 	Enemy* enemy2 = new Enemy();
 	enemy2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(1 * tileSize, 9 * tileSize), texProgram);
 	enemy2->setTileMap(map);
 	enemy2->setCheckLedges(true);
-	enemy2->setBombs(&bombs);
 	enemies.push_back(enemy2);
 
 	Enemy* enemy3 = new Enemy();
 	enemy3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
 	enemy3->setTileMap(map);
-	enemy3->setCheckLedges(false); 
-	enemy3->setBombs(&bombs);
+	enemy3->setCheckLedges(false);
 	enemies.push_back(enemy3);
 
 	currentTime = 0.0f;
@@ -209,14 +206,43 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// 2. Colisión Explosión vs Jugador y Enemigos
+		// 2. Colisión Explosión vs Jugador, Enemigos y Mapeado (Destrucción de Bloque 3 -> 24)
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
 			if (bombs[i]->getState() == BOMB_EXPLODING)
 			{
 				glm::vec2 bombPos = bombs[i]->getPosition();
 				int blastRadius = bombs[i]->getBlastRadius();
-				int tileSize = 32;
+				int tileSize = map->getTileSize();
+
+				// --- Destrucción de Arbustos (3 -> 24) ---
+				auto checkAndDestroyTile = [&](const glm::vec2& pos) -> bool {
+					int tx = int(pos.x) / tileSize;
+					int ty = int(pos.y) / tileSize;
+					int tileId = map->getTile(tx, ty);
+
+					if (tileId == 3) // Arbusto destructible
+					{
+						map->setTile(tx, ty, 24); // Se convierte en item de mejora
+						return true; // Frena la onda expansiva
+					}
+					else if (tileId != 0 && tileId != 24) // Muro sólido u otro bloque
+					{
+						return true; // Frena la onda
+					}
+					return false;
+					};
+
+				checkAndDestroyTile(bombPos);
+
+				bool stopLeft = false, stopRight = false, stopUp = false, stopDown = false;
+				for (int r = 1; r <= blastRadius; ++r)
+				{
+					if (!stopLeft)  stopLeft = checkAndDestroyTile(bombPos + glm::vec2(-r * tileSize, 0));
+					if (!stopRight) stopRight = checkAndDestroyTile(bombPos + glm::vec2(r * tileSize, 0));
+					if (!stopUp)    stopUp = checkAndDestroyTile(bombPos + glm::vec2(0, -r * tileSize));
+					if (!stopDown)  stopDown = checkAndDestroyTile(bombPos + glm::vec2(0, r * tileSize));
+				}
 
 				// --- Daño al Jugador ---
 				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
@@ -253,6 +279,16 @@ void Scene::update(int deltaTime)
 					}
 				}
 			}
+		}
+
+		// 3. Recoger Mejora (Bloque 24)
+		int tileSize = map->getTileSize();
+		int playerTileX = int(playerPos.x + 16.0f) / tileSize;
+		int playerTileY = int(playerPos.y + 16.0f) / tileSize;
+
+		if (map->getTile(playerTileX, playerTileY) == 24)
+		{
+			map->setTile(playerTileX, playerTileY, 0); // El item desaparece
 		}
 	}
 

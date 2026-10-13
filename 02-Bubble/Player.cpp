@@ -5,7 +5,7 @@
 #include "Game.h"
 #include "BombCollision.h"
 
-#define JUMP_HEIGHT 64 
+#define JUMP_HEIGHT 96 
 #define JUMP_ANGLE_STEP 12
 #define FALL_STEP 4
 #define MOVE_STEP 4
