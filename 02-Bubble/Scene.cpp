@@ -163,6 +163,18 @@ void Scene::update(int deltaTime)
 	{
 		bDropBombPressed = false;
 	}
+	static bool prevK = false;
+	bool k = Game::instance().getKey(GLFW_KEY_K);
+	if (k && !prevK)
+	{
+		for (unsigned int i = 0; i < enemies.size(); i++)
+		{
+			if (enemies[i] != NULL)
+				delete enemies[i];
+		}
+		enemies.clear();
+	}
+	prevK = k;
 
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
