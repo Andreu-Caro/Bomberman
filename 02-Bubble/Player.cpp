@@ -349,3 +349,45 @@ void Player::setPosition(const glm::vec2& pos)
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
 	sprite->changeAnimation(STAND_LEFT);
 }
+
+void Player::applyPowerUp(int type)
+{
+	switch (type)
+	{
+	case POWERUP_BOMB_UP:
+		if (maxBombs < 8) maxBombs++;
+		break;
+
+	case POWERUP_FIRE_UP:
+		if (blastRadius < 8) blastRadius++;
+		break;
+
+	case POWERUP_SPEED_UP:
+		speed = std::min(speed + 0.5f, 5.0f); // Sube velocidad hasta el máximo
+		break;
+
+	case POWERUP_INVINCIBILITY:
+		bInvincible = true;
+		invincibilityMs = 28000; // 28 segundos de invencibilidad
+		break;
+
+	case POWERUP_HEART:
+		bHasHeart = true; // Absorbe el próximo golpe recibido
+		break;
+
+	case POWERUP_CLOGS:
+		speed = std::max(speed - 0.5f, 1.0f); // Reduce la velocidad (mínimo 1.0)
+		break;
+
+	case POWERUP_REMOTE_CONTROL:
+		bRemoteControl = true; // Cambia el comportamiento de detonación
+		break;
+
+	case POWERUP_PENETRATE:
+		bPenetrate = true; // Las explosiones atraviesan bloques destructibles
+		break;
+
+	default:
+		break;
+	}
+}

@@ -286,6 +286,17 @@ void Scene::update(int deltaTime)
 
 			if (checkAABBCollision(playerPos, playerSize, puPos, puSize))
 			{
+				int type = powerups[i]->getType();
+
+				if (type == POWERUP_CLOCK)
+				{
+					timeRemainingMs += 60000;
+				}
+				else
+				{
+					player->applyPowerUp(type);
+				}
+
 				delete powerups[i];
 				powerups.erase(powerups.begin() + i);
 			}
