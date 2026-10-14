@@ -16,6 +16,7 @@
     <ClInclude Include="BombCollision.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Enemyair.h" />
+    <ClInclude Include="Enemychaser.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="GameOver.h" />
     <ClInclude Include="Menu.h" />
@@ -34,6 +35,7 @@
     <ClCompile Include="BombCollision.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Enemyair.cpp" />
+    <ClCompile Include="Enemychaser.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="GameOver.cpp" />
     <ClCompile Include="main.cpp" />
