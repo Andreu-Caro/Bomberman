@@ -52,7 +52,7 @@ void EnemyAir::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLocalPo
 	float unitY = 1.0f / 2.0f;
 
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(unitX, unitY), &spritesheet, &shaderProgram);
-	sprite->setNumberAnimations(6); 
+	sprite->setNumberAnimations(7); 
 
 	sprite->setAnimationSpeed(0, 1);
 	sprite->addKeyframe(0, glm::vec2(2.0f * unitX, 0.0f * unitY));
@@ -142,6 +142,7 @@ void EnemyAir::update(int deltaTime)
 	{
 		if (stateTimerMs >= FLY_TIME_MS)
 		{
+			// Pausa en el aire
 			state = AIR_LANDED;
 			stateTimerMs = 0;
 			dirX = 0.f;
@@ -151,8 +152,12 @@ void EnemyAir::update(int deltaTime)
 			subPixelY = float(round(subPixelY / tileSize) * tileSize);
 
 			int currentAnim = sprite->animation();
-			if (currentAnim == 3 || currentAnim == 4 || currentAnim == 5) sprite->changeAnimation(3); 
-			else sprite->changeAnimation(0); 
+			if (currentAnim == 3 || currentAnim == 4 || currentAnim == 5) {
+				sprite->changeAnimation(3); 
+			}
+			else {
+				sprite->changeAnimation(0); 
+			}
 		}
 		else
 		{
