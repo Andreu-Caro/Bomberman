@@ -39,9 +39,8 @@ private:
 	void initShaders();
 	void updateCamera();
 	void dropBomb();
+	int getPowerUpTypeForTile(int tx, int ty) const;
 
-
-private:
 	TileMap* map;
 	Player* player;
 	vector<Bomb*> bombs;
@@ -63,6 +62,7 @@ private:
 	std::vector<PillarDestruction> activePillarDestructions;
 
 	HUD hud;
+
 };
 
 #endif // _SCENE_INCLUDE

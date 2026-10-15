@@ -1,9 +1,7 @@
 #include "Bomb.h"
 
-
 #define BOMB_FUSE_MS 2500  
 #define BOMB_EXPLOSION_MS 450 
-
 
 Bomb::Bomb()
 {
@@ -13,6 +11,8 @@ Bomb::Bomb()
 	alreadyHurt = false;
 	blastRadius = 1;
 	size = 32;
+	bPenetrate = false;
+	bRemoteControl = false;
 }
 
 Bomb::~Bomb()
@@ -34,6 +34,8 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	state = BOMB_TICKING;
 	blastRadius = 1;
 	alreadyHurt = false;
+	bPenetrate = false;
+	bRemoteControl = false;
 
 	bombTexture.loadFromFile("images/bomb1.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	bombTexture.setMagFilter(GL_NEAREST);
@@ -52,18 +54,16 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	explosionTexture.setMagFilter(GL_NEAREST);
 	explosionTexture.setMinFilter(GL_NEAREST);
 
-	explosionSprite = Sprite::createSprite(glm::ivec2(size, size), glm::vec2(1.0f/6.0f,0.25f), &explosionTexture, &shaderProgram);
-	explosionSprite->setNumberAnimations(14);
-
+	explosionSprite = Sprite::createSprite(glm::ivec2(size, size), glm::vec2(1.0f / 6.0f, 0.25f), &explosionTexture, &shaderProgram);
 	explosionSprite->setNumberAnimations(21);
 
 	// CENTRO (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_CENTER + 0, glm::vec2(0.0f, 0.50f));
-	explosionSprite->addKeyframe(EXP_CENTER + 1, glm::vec2(1.0f/6.0f, 0.50f));
-	explosionSprite->addKeyframe(EXP_CENTER + 2, glm::vec2(2.0f/6.0f, 0.50f));
+	explosionSprite->addKeyframe(EXP_CENTER + 1, glm::vec2(1.0f / 6.0f, 0.50f));
+	explosionSprite->addKeyframe(EXP_CENTER + 2, glm::vec2(2.0f / 6.0f, 0.50f));
 
 	// HORIZONTAL (Small, Mid, Big)
-	explosionSprite->addKeyframe(EXP_HORIZ + 0, glm::vec2(0.6f, 0.0f));
+	explosionSprite->addKeyframe(EXP_HORIZ + 0, glm::vec2(0.0f, 0.0f));
 	explosionSprite->addKeyframe(EXP_HORIZ + 1, glm::vec2(1.0f / 6.0f, 0.0f));
 	explosionSprite->addKeyframe(EXP_HORIZ + 2, glm::vec2(2.0f / 6.0f, 0.0f));
 
@@ -74,8 +74,8 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 
 	// PUNTA IZQUIERDA (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_LEFT + 0, glm::vec2(0.0f, 0.25f));
-	explosionSprite->addKeyframe(EXP_LEFT + 1, glm::vec2(1.0f/6.0f, 0.25f));
-	explosionSprite->addKeyframe(EXP_LEFT + 2, glm::vec2(2.0f/6.0f, 0.25f));
+	explosionSprite->addKeyframe(EXP_LEFT + 1, glm::vec2(1.0f / 6.0f, 0.25f));
+	explosionSprite->addKeyframe(EXP_LEFT + 2, glm::vec2(2.0f / 6.0f, 0.25f));
 
 	// PUNTA DERECHA (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_RIGHT + 0, glm::vec2(3.0f / 6.0f, 0.50f));
@@ -107,10 +107,15 @@ void Bomb::update(int deltaTime)
 	if (state == BOMB_TICKING)
 	{
 		bombSprite->update(deltaTime);
-		timerMs -= deltaTime;
-		if (timerMs <= 0)
+
+		// Si NO hay Control Remoto activo, explota al consumir el tiempo de mecha
+		if (!bRemoteControl)
 		{
-			explode();
+			timerMs -= deltaTime;
+			if (timerMs <= 0)
+			{
+				explode();
+			}
 		}
 	}
 	else if (state == BOMB_EXPLODING)
@@ -118,7 +123,6 @@ void Bomb::update(int deltaTime)
 		explosionMs -= deltaTime;
 		if (explosionMs <= 0)
 		{
-			// Al terminar el tiempo de la explosión, pasa a DONE y desaparece del nivel
 			state = BOMB_DONE;
 		}
 	}
@@ -129,7 +133,6 @@ void Bomb::renderSegment(const glm::vec2& pos, int basePartType, int phase)
 	if (explosionSprite == NULL)
 		return;
 
-	// Sumamos el desfase de la fase (0: Small, 1: Mid, 2: Big)
 	int animIndex = basePartType + phase;
 
 	explosionSprite->changeAnimation(animIndex);
@@ -146,10 +149,6 @@ void Bomb::render()
 	}
 	else if (state == BOMB_EXPLODING)
 	{
-		// Determinar la fase según el tiempo restante (450ms total):
-		// 300ms a 450ms -> Fase 0 (Pequeña)
-		// 150ms a 300ms -> Fase 2 (Grande)
-		// 0ms a 150ms   -> Fase 1 (Mediana)
 		int phase = 0;
 		if (explosionMs > 300)
 			phase = 0;

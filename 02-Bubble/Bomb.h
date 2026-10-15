@@ -5,7 +5,6 @@
 #include "Sprite.h"
 #include "ShaderProgram.h"
 
-
 enum BombState { BOMB_TICKING, BOMB_EXPLODING, BOMB_DONE };
 
 class Bomb
@@ -20,7 +19,7 @@ public:
 
 	void explode();
 
-	//Colisiones para el jugador
+	// Colisiones para el jugador
 	glm::ivec2 getPosition() const { return localPos; }
 	glm::vec2 getLocalPosition() const { return glm::vec2(localPos.x, localPos.y); }
 	glm::ivec2 getSize() const { return glm::ivec2(size, size); }
@@ -30,6 +29,13 @@ public:
 
 	int getBlastRadius() const { return blastRadius; }
 	void setBlastRadius(int r) { blastRadius = r; }
+
+	// Soporte para Power-Ups
+	bool isPenetrate() const { return bPenetrate; }
+	void setPenetrate(bool p) { bPenetrate = p; }
+
+	bool isRemoteControl() const { return bRemoteControl; }
+	void setRemoteControl(bool r) { bRemoteControl = r; }
 
 	bool hasHurt() const { return alreadyHurt; }
 	void markHurt() { alreadyHurt = true; }
@@ -44,6 +50,8 @@ private:
 	BombState state;
 	int blastRadius;
 	bool alreadyHurt;
+	bool bPenetrate;
+	bool bRemoteControl;
 
 	Texture bombTexture;
 	Texture explosionTexture;
@@ -62,8 +70,6 @@ private:
 		EXP_TOP = 15,      // 15: Small, 16: Mid, 17: Big
 		EXP_BOTTOM = 18    // 18: Small, 19: Mid, 20: Big
 	};
-
 };
-
 
 #endif // _BOMB_INCLUDE

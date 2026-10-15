@@ -46,6 +46,10 @@ public:
 
 	bool hasHeart() const { return bHasHeart; }
 
+	bool hasRemoteControl() const { return bRemoteControl; }
+	bool hasPenetrate() const { return bPenetrate; }
+	bool isInvincible() const { return bInvincible || godMode; }
+
 private:
 	bool bJumping;
 	bool collisionWithBomb(const glm::vec2& position);

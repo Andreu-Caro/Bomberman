@@ -229,7 +229,6 @@ bool TileMap::collisionMoveUp(const glm::ivec2& pos, const glm::ivec2& size) con
 
 bool TileMap::isSolidTile(int tile) const
 {
-	// Los bloques 0 (vacío), 10 y 24 (power-up) no bloquean el paso
 	if (tile == 0 || tile == 10 || tile == 24)
 		return false;
 

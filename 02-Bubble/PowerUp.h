@@ -15,7 +15,7 @@ enum PowerUpType
 	POWERUP_UNUSED_6 = 5,      // 6- XXX
 	POWERUP_CLOGS = 6,         // 7- Clogs (Speed Down)
 	POWERUP_CLOCK = 7,         // 8- Clock
-	POWERUP_UNUSED_9 = 8,      // 9- Vacío
+	POWERUP_UNUSED_9 = 8,      // 9- XXX
 	POWERUP_REMOTE_CONTROL = 9,// 10- Remote Control
 	POWERUP_PENETRATE = 10,    // 11- Penetrate
 	POWERUP_UNUSED_12 = 11     // 12- XXX

@@ -216,23 +216,20 @@ void Scene::update(int deltaTime)
 		bDropBombPressed = false;
 	}
 
-	static bool prevK = false;
-	bool k = Game::instance().getKey(GLFW_KEY_K);
-	if (k && !prevK)
+	// CONTROL REMOTO (DETONACIÓN CON 'X')
+	static bool prevX = false;
+	bool keyX = Game::instance().getKey('x') || Game::instance().getKey('X');
+	if (keyX && !prevX && player->hasRemoteControl())
 	{
-		for (unsigned int i = 0; i < enemies.size(); i++)
-			if (enemies[i] != NULL) delete enemies[i];
-		enemies.clear();
-
-		for (unsigned int i = 0; i < enemyAirs.size(); i++)
-			if (enemyAirs[i] != NULL) delete enemyAirs[i];
-		enemyAirs.clear();
-
-		for (unsigned int i = 0; i < enemyChasers.size(); i++)
-			if (enemyChasers[i] != NULL) delete enemyChasers[i];
-		enemyChasers.clear();
+		for (size_t i = 0; i < bombs.size(); ++i)
+		{
+			if (bombs[i] != NULL && !bombs[i]->isDone())
+			{
+				bombs[i]->explode();
+			}
+		}
 	}
-	prevK = k;
+	prevX = keyX;
 
 	// ACTUALIZAR JUGADOR
 	bool wasDying = player->isDying();
@@ -344,6 +341,7 @@ void Scene::update(int deltaTime)
 			{
 				glm::vec2 bombPos = bombs[i]->getPosition();
 				int blastRadius = bombs[i]->getBlastRadius();
+				bool bPenetrate = bombs[i]->isPenetrate();
 				int tileSize = map->getTileSize();
 
 				int bombTx = int(bombPos.x + 16.0f) / tileSize;
@@ -357,25 +355,45 @@ void Scene::update(int deltaTime)
 
 						int tileId = map->getTile(tx, ty);
 
-						if (tileId == 3) // Arbusto
+						// Arbusto destructible (Tile ID 3)
+						if (tileId == 3)
 						{
 							map->setTile(tx, ty, 10);
-							PowerUp* newPowerUp = new PowerUp();
-							int randomType = rand() % 12;
-							newPowerUp->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(tx * tileSize, ty * tileSize), randomType, texProgram);
-							powerups.push_back(newPowerUp);
-							return true;
+							int powerUpType = getPowerUpTypeForTile(tx, ty);
+
+							if (powerUpType != -1)
+							{
+								PowerUp* newPowerUp = new PowerUp();
+								newPowerUp->init(
+									glm::ivec2(SCREEN_X, SCREEN_Y),
+									glm::ivec2(tx * tileSize, ty * tileSize),
+									powerUpType,
+									texProgram
+								);
+								powerups.push_back(newPowerUp);
+							}
+
+							return !bPenetrate;
 						}
-						else if (tileId == 12) // Columna de cascada
+						// Columna de la cascada (Tile ID 12)
+						else if (tileId == 12)
 						{
+							// 1. Buscar la parte superior de la columna (bloque 12).
 							int topY = ty;
 							while (topY > 0)
 							{
 								int above = map->getTile(tx, topY - 1);
-								if (above == 12 || above == 11 || above == 9) topY--;
-								else break;
+								if (above == 12 || above == 11 || above == 9)
+								{
+									topY--;
+								}
+								else
+								{
+									break;
+								}
 							}
 
+							// 2. Si la columna comienza con el tile 12, buscar la base (bloque 9)
 							if (map->getTile(tx, topY) == 12)
 							{
 								int checkY = topY + 1;
@@ -385,13 +403,21 @@ void Scene::update(int deltaTime)
 								while (checkY < map->getMapSize().y)
 								{
 									int currentTile = map->getTile(tx, checkY);
-									if (currentTile != 11 && currentTile != 9) break;
+									if (currentTile != 11 && currentTile != 9)
+									{
+										break;
+									}
 
 									bottomY = checkY;
-									if (currentTile == 9) { foundBase = true; break; }
+									if (currentTile == 9)
+									{
+										foundBase = true;
+										break;
+									}
 									checkY++;
 								}
 
+								// 3. Comprobar si ya hay una animación activa en esta columna
 								bool alreadyDestroying = false;
 								for (size_t k = 0; k < activePillarDestructions.size(); ++k)
 								{
@@ -402,26 +428,31 @@ void Scene::update(int deltaTime)
 									}
 								}
 
+								// 4. Registrar la animación de ascenso de la base
 								if (!alreadyDestroying && foundBase && bottomY > topY + 1)
 								{
 									PillarDestruction pd;
 									pd.tileX = tx;
-									pd.currentY = bottomY;
-									pd.minY = topY + 1;
+									pd.currentY = bottomY; // Posición Y de la base actual (bloque 9)
+									pd.minY = topY + 1;    // Se detendrá justo debajo del bloque 12
 									pd.timerMs = 0;
-									pd.intervalMs = 120;
+									pd.intervalMs = 120;   // Cadencia de elevación (120ms)
+
 									activePillarDestructions.push_back(pd);
 								}
 							}
-							return true;
+
+							return true; // La explosión se detiene al golpear el pilar
 						}
 						else if (tileId != 0 && tileId != 10)
 						{
-							return true;
+							return true; // Bloque indestructible siempre frena la explosión
 						}
-						return false;
+
+						return false; // Casilla vacía
 					};
 
+				// Ejecutar expansión de la llama en las 4 direcciones
 				checkAndDestroyTile(bombTx, bombTy);
 
 				bool stopLeft = false, stopRight = false, stopUp = false, stopDown = false;
@@ -580,6 +611,16 @@ void Scene::dropBomb()
 	if (player == NULL || map == NULL)
 		return;
 
+	int activeBombs = 0;
+	for (size_t i = 0; i < bombs.size(); ++i)
+	{
+		if (bombs[i] != NULL && !bombs[i]->isDone())
+			activeBombs++;
+	}
+
+	if (activeBombs >= player->getMaxBombs())
+		return;
+
 	glm::vec2 playerPos = player->getPosition();
 	int renderSize = 32;
 
@@ -596,6 +637,10 @@ void Scene::dropBomb()
 
 	Bomb* newBomb = new Bomb();
 	newBomb->init(glm::ivec2(SCREEN_X, SCREEN_Y), bombTilePos, map->getTileSize(), texProgram);
+	newBomb->setBlastRadius(player->getBlastRadius());
+	newBomb->setPenetrate(player->hasPenetrate());
+	newBomb->setRemoteControl(player->hasRemoteControl());
+
 	bombs.push_back(newBomb);
 }
 
@@ -681,7 +726,6 @@ void Scene::render()
 	if (player != NULL)
 		player->render();
 
-	// RENDERIZADO ÚNICO DEL HUD
 	if (player != NULL)
 	{
 		int remainingEnemies = 0;
@@ -744,4 +788,37 @@ void Scene::initShaders()
 bool Scene::isGameOver() const
 {
 	return (player->getLives() <= 0 && !player->isDying());
+}
+
+int Scene::getPowerUpTypeForTile(int tx, int ty) const
+{
+	// 1. Arbusto Superior Izquierdo (2 -> Índice 1: Fire Up)
+	if ((tx == 3 || tx == 4) && ty == 1)
+		return 1;
+
+	// 2. Arbusto Superior Centro (Etiqueta 'X' -> Sin PowerUp)
+	if ((tx == 9 || tx == 10) && ty == 1)
+		return -1;
+
+	// 3. Arbusto Superior Derecho (7 -> Índice 6: Clogs)
+	if ((tx == 14 || tx == 15) && ty == 1)
+		return 6;
+
+	// 4. Arbusto Centro junto a la puerta (5 -> Índice 4: Heart)
+	if ((tx == 8 || tx == 9) && (ty == 4 || ty == 5))
+		return 4;
+
+	// 5. Arbusto Medio Derecho (3 -> Índice 2: Speed Up)
+	if ((tx == 15 || tx == 16) && (ty == 7 || ty == 8))
+		return 2;
+
+	// 6. Arbusto Abajo Izquierda [tx: 1, ty: 13] (3 -> Índice 2: Speed Up)
+	if ((tx == 1 || tx == 2) && (ty == 12 || ty == 13))
+		return 2;
+
+	// 7. Arbusto Abajo Centro [tx: 10, ty: 13] (1 -> Índice 0: Bomb Up)
+	if ((tx == 9 || tx == 10) && (ty == 12 || ty == 13))
+		return 0;
+
+	return -1;
 }

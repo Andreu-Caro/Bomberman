@@ -359,7 +359,7 @@ void Player::hit()
 	if (godMode || bInvincible || invulnerableMs > 0 || dyingMs > 0)
 		return;
 
-	// Si se posee el Power-Up del Corazón, absorbe el impacto 1 vez
+	// Si tiene el escudo del Corazón (Power-Up 4), lo consume y otorga inmunidad
 	if (bHasHeart)
 	{
 		bHasHeart = false;
@@ -402,36 +402,36 @@ void Player::applyPowerUp(int type)
 {
 	switch (type)
 	{
-	case POWERUP_BOMB_UP:
+	case POWERUP_BOMB_UP: // 0
 		if (maxBombs < 8) maxBombs++;
 		break;
 
-	case POWERUP_FIRE_UP:
+	case POWERUP_FIRE_UP: // 1
 		if (blastRadius < 8) blastRadius++;
 		break;
 
-	case POWERUP_SPEED_UP:
-		speed = std::min(speed + 0.5f, 5.0f);
+	case POWERUP_SPEED_UP: // 2
+		speed = std::min(speed + 0.5f, 4.5f);
 		break;
 
-	case POWERUP_INVINCIBILITY:
+	case POWERUP_INVINCIBILITY: // 3
 		bInvincible = true;
-		invincibilityMs = 28000;
+		invincibilityMs = 28000; // 28 segundos de invencibilidad
 		break;
 
-	case POWERUP_HEART:
+	case POWERUP_HEART: // 4
 		bHasHeart = true;
 		break;
 
-	case POWERUP_CLOGS:
+	case POWERUP_CLOGS: // 6
 		speed = std::max(speed - 0.5f, 1.0f);
 		break;
 
-	case POWERUP_REMOTE_CONTROL:
+	case POWERUP_REMOTE_CONTROL: // 9
 		bRemoteControl = true;
 		break;
 
-	case POWERUP_PENETRATE:
+	case POWERUP_PENETRATE: // 10
 		bPenetrate = true;
 		break;
 
