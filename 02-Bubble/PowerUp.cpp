@@ -16,7 +16,7 @@ PowerUp::~PowerUp()
 void PowerUp::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLocalPos, int itemType, ShaderProgram& shaderProgram)
 {
 	tileMapDispl = tileMapPos;
-	posPowerUp = startLocalPos;
+	posPowerUp = glm::vec2(startLocalPos.x, startLocalPos.y);
 	type = itemType;
 
 	spritesheet.loadFromFile("images/mejoras.png", TEXTURE_PIXEL_FORMAT_RGBA);
