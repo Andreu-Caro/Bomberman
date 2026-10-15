@@ -9,6 +9,7 @@
 #include "Enemyair.h"
 #include "Enemychaser.h"
 #include "PowerUp.h"
+#include "SoundManager.h"
 
 using namespace std;
 
@@ -116,8 +117,9 @@ void Scene::init()
 	enemyAirs.push_back(enemyAir);
 
 	EnemyChaser* enemyChaser = new EnemyChaser();
-	enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(6 * tileSize, 4 * tileSize), texProgram);
+	enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(8 * tileSize, 4 * tileSize), texProgram);
 	enemyChaser->setTileMap(map);
+	enemyChaser->setBombs(&bombs);
 	enemyChasers.push_back(enemyChaser);
 
 	currentTime = 0.0f;
@@ -178,8 +180,9 @@ void Scene::resetLevel()
 	enemyAirs.push_back(enemyAir);
 
 	EnemyChaser* enemyChaser = new EnemyChaser();
-	enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
+	enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(8 * tileSize, 4 * tileSize), texProgram);
 	enemyChaser->setTileMap(map);
+	enemyChaser->setBombs(&bombs);
 	enemyChasers.push_back(enemyChaser);
 
 	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
@@ -231,6 +234,7 @@ void Scene::update(int deltaTime)
 	// ACTUALIZAR JUGADOR
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
+
 
 	// ANIMACIÓN DE LA CASCADA: LA BASE (BLOQUE 9) SUBE CASILLA A CASILLA
 	for (size_t i = 0; i < activePillarDestructions.size(); )
@@ -661,6 +665,8 @@ void Scene::update(int deltaTime)
 		if (player->getLives() > 0)
 		{
 			resetLevel();
+			SoundManager::instance().playMusic("sounds/bamboo.mp3");
+			SoundManager::instance().setVolume(0.25f);
 		}
 		else
 		{

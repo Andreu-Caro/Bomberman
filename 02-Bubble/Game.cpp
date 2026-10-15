@@ -1,6 +1,7 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include "Game.h"
+#include "SoundManager.h"
 
 
 void Game::init()
@@ -11,6 +12,10 @@ void Game::init()
 	for (int i = 0; i <= GLFW_KEY_LAST; i++)
 		keys[i] = false;
 	glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
+	SoundManager::instance().init();
+	SoundManager::instance().playMusic("sounds/menu.mp3");
+	SoundManager::instance().setVolume(0.25f);
+
 	initMenuShader();
 	menu.init(menuProgram);
 	gameOver.init(menuProgram);
@@ -46,6 +51,8 @@ bool Game::update(int deltaTime)
 		if (scene.isGameOver()) {
 			state = STATE_GAME_OVER;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
+			SoundManager::instance().playMusic("sounds/gameover.mp3");
+			SoundManager::instance().setVolume(0.25f);
 		}
 		break;
 	case STATE_GAME_OVER:
@@ -54,6 +61,8 @@ bool Game::update(int deltaTime)
 		if (gameoverTime >= 20000) { // 20 segundos
 			state = STATE_MENU;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al volver al menú
+			SoundManager::instance().playMusic("sounds/menu.mp3");
+			SoundManager::instance().setVolume(0.25f);
 		}
 		break;
 	case STATE_INSTRUCTIONS:
@@ -112,6 +121,8 @@ void Game::keyPressed(int key)
 		{
 			state = STATE_MENU;
 			gameoverTime = 0.0f;
+			SoundManager::instance().playMusic("sounds/menu.mp3");
+			SoundManager::instance().setVolume(0.25f);
 		}
 		return;
 	}
@@ -129,6 +140,8 @@ void Game::keyPressed(int key)
 			case 0: // Jugar
 				scene.init();
 				state = STATE_PLAYING;
+				SoundManager::instance().playMusic("sounds/bamboo.mp3");
+				SoundManager::instance().setVolume(0.1f);
 				break;
 			case 1: // Instrucciones
 				state = STATE_INSTRUCTIONS;
