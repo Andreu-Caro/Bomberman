@@ -2,20 +2,21 @@
 #include <cstdlib>
 #include "EnemyChaser.h"
 #include "BombCollision.h"
+#include <iostream>
 
 
 #define FALL_STEP 4
 #define DEATH_ANIM_MS 500
 
-#define DETECT_RADIUS_TILES 5    
+#define DETECT_RADIUS_TILES 3    
 #define BASE_MOVE_SPEED 20.0f     
 #define CHASE_SPEED_MULT 2.0f   
 
-#define JUMP_ANGLE_STEP 15       
+#define JUMP_ANGLE_STEP 8       
 #define JUMP_ARC_HEIGHT 14       
 
-#define HOP_PAUSE_MS 250          
-#define HOP_PAUSE_MS_CHASE 120    
+#define HOP_PAUSE_MS 450          
+#define HOP_PAUSE_MS_CHASE 220    
 
 
 EnemyChaser::EnemyChaser()
@@ -55,7 +56,7 @@ void EnemyChaser::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLoca
 	spritesheet.setMagFilter(GL_NEAREST);
 	spritesheet.setMinFilter(GL_NEAREST);
 
-	float unitX = 0.25f; // 4 columnas
+	float unitX = 1.0f/7.0f; // 7 columnas
 	float unitY = 0.5f;  // 2 filas
 
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(unitX, unitY), &spritesheet, &shaderProgram);
@@ -84,8 +85,15 @@ void EnemyChaser::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLoca
 
 bool EnemyChaser::tileBlocked(int tx, int ty) const
 {
-	if (map != NULL && map->getTile(tx, ty) != 0)
-		return true;
+	if (map != NULL)
+	{
+		glm::ivec2 mapSize = map->getMapSize();
+		if (tx < 0 || tx >= mapSize.x || ty < 0 || ty >= mapSize.y)
+			return true; // fuera del mapa -> se trata como pared
+
+		if (map->isSolidTile(map->getTile(tx, ty)))
+			return true;
+	}
 
 	if (bombs != NULL)
 	{
@@ -119,33 +127,38 @@ void EnemyChaser::startHop(int hopDir, int tilesCount)
 		sprite->changeAnimation(targetAnim);
 }
 
-void EnemyChaser::tryStep()
+void EnemyChaser::tryStep(int preferredDir)
 {
 	if (map == NULL)
 		return;
 
 	int tileSize = map->getTileSize();
 	int tx = posEnemy.x / tileSize;
-	int ty = posEnemy.y / tileSize;
+	int ty = (posEnemy.y + 16) / tileSize;
 
-	bool obstacleAhead = tileBlocked(tx + dir, ty);
-
-	if (!obstacleAhead)
+	// Probamos primero la direccion preferida (hacia el jugador si se persigue,
+	// o la direccion de patrulla si no); si ahi esta bloqueado del todo,
+	// probamos la direccion contraria antes de rendirnos.
+	for (int attempt = 0; attempt < 2; attempt++)
 	{
-		startHop(dir, 1);
-		return;
-	}
+		int d = (attempt == 0) ? preferredDir : -preferredDir;
 
-	bool obstacleBeyond = tileBlocked(tx + 2 * dir, ty);
-	if (!obstacleBeyond)
-	{
-		startHop(dir, 2);
-	}
-	else
-	{
+		bool obstacleAhead = tileBlocked(tx + d, ty);
+		if (!obstacleAhead)
+		{
+			startHop(d, 1);
+			return;
+		}
 
-		dir = -dir;
+		bool obstacleBeyond = tileBlocked(tx + 2 * d, ty);
+		if (!obstacleBeyond)
+		{
+			startHop(d, 2);
+			return;
+		}
 	}
+	// Bloqueado en ambas direcciones: se queda quieto este ciclo y lo reintenta
+	// en el siguiente (hopPauseMs ya se resetea en el sitio desde donde se llama).
 }
 
 void EnemyChaser::kill()
@@ -187,38 +200,36 @@ void EnemyChaser::update(int deltaTime, const glm::ivec2& playerPos)
 
 	if (bJumping)
 	{
-		int speedMultiplier = bChasing ? int(CHASE_SPEED_MULT) : 1;
-		jumpAngle += JUMP_ANGLE_STEP * speedMultiplier;
+		jumpAngle += JUMP_ANGLE_STEP;
 
 		float t = float(jumpAngle) / 180.f;
 		if (t > 1.f) t = 1.f;
 
 		posEnemy.x = jumpStartX + int(t * jumpDir * jumpTilesCount * tileSize);
 		int arcY = int(JUMP_ARC_HEIGHT * sin(3.14159f * t));
+
 		int groundY = posEnemy.y;
 
 		if (jumpAngle >= 180)
 		{
 			bJumping = false;
 			posEnemy.x = jumpStartX + jumpDir * jumpTilesCount * tileSize;
+
+			// Forzamos un chequeo de gravedad inmediato al aterrizar para fijarlo bien al suelo
+			map->collisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y);
 		}
-		else
-		{
-			sprite->setPosition(glm::vec2(float(tileMapDispl.x + posEnemy.x), float(tileMapDispl.y + groundY - arcY)));
-			return;
-		}
+
+		sprite->setPosition(glm::vec2(float(tileMapDispl.x + posEnemy.x), float(tileMapDispl.y + groundY - arcY)));
+		return;
 	}
 
 	if (!bJumping)
 	{
-		if (bChasing)
-			dir = (playerPos.x < posEnemy.x) ? -1 : 1;
+		int preferredDir = bChasing ? ((playerPos.x < posEnemy.x) ? -1 : 1) : dir;
 
-		// Seleccionar animación según patrulla o dirección de persecución
 		int targetAnim = CHASER_WALK;
-		if (bChasing) {
-			targetAnim = (dir < 0) ? CHASER_CHASE_LEFT : CHASER_CHASE_RIGHT;
-		}
+		if (bChasing)
+			targetAnim = (preferredDir < 0) ? CHASER_CHASE_LEFT : CHASER_CHASE_RIGHT;
 
 		if (sprite->animation() != targetAnim)
 			sprite->changeAnimation(targetAnim);
@@ -226,7 +237,7 @@ void EnemyChaser::update(int deltaTime, const glm::ivec2& playerPos)
 		hopPauseMs -= deltaTime;
 		if (hopPauseMs <= 0)
 		{
-			tryStep();
+			tryStep(preferredDir);
 			hopPauseMs = bChasing ? HOP_PAUSE_MS_CHASE : HOP_PAUSE_MS;
 		}
 	}

@@ -28,12 +28,14 @@ public:
 	glm::ivec2 getSize() const { return glm::ivec2(32, 32); }
 
 	bool isAlive() const { return alive; }
+	bool isDying() const { return bDying; }
 	void kill();
+
 
 private:
 	bool tileBlocked(int tx, int ty) const; 
 	void startHop(int dir, int tilesCount);  
-	void tryStep();                         
+	void tryStep(int preferredDir);                         
 
 private:
 	glm::ivec2 tileMapDispl, posEnemy;
@@ -50,6 +52,7 @@ private:
 
 	bool alive, bDying;
 	int dyingMs;
+
 
 	Texture spritesheet;
 	Sprite* sprite;

@@ -9,6 +9,7 @@
 #include "Bomb.h"
 #include "Enemy.h"
 #include "Enemyair.h"
+#include "Enemychaser.h"
 #include "PowerUp.h"
 
 using namespace std;
@@ -45,6 +46,7 @@ private:
 	vector<Bomb*> bombs;
 	vector<Enemy*> enemies;
 	vector<EnemyAir*> enemyAirs;
+	vector<EnemyChaser*> enemyChasers;
 	ShaderProgram texProgram;
 	float currentTime;
 	glm::mat4 projection;
