@@ -19,6 +19,7 @@
     <ClInclude Include="Enemychaser.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="GameOver.h" />
+    <ClInclude Include="HUD.h" />
     <ClInclude Include="Menu.h" />
     <ClInclude Include="miniaudio.h" />
     <ClInclude Include="Player.h" />
@@ -40,6 +41,7 @@
     <ClCompile Include="Enemychaser.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="GameOver.cpp" />
+    <ClCompile Include="HUD.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Menu.cpp" />
     <ClCompile Include="Player.cpp" />

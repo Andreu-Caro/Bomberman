@@ -31,7 +31,7 @@ Scene::Scene()
 	player = NULL;
 	cameraPos = glm::vec2(0.f, 0.f);
 	bDropBombPressed = false;
-	timeRemainingMs = 180000;
+	timeRemainingMs = 240000;
 }
 
 Scene::~Scene()
@@ -69,18 +69,20 @@ void Scene::init()
 {
 	initShaders();
 
+	hud.init(texProgram);
+
 	if (map != NULL) { delete map; map = NULL; }
 	if (player != NULL) { delete player; player = NULL; }
 
-	for (size_t i = 0; i < bombs.size(); ++i) delete bombs[i];
+	for (size_t i = 0; i < bombs.size(); ++i) if (bombs[i] != NULL) delete bombs[i];
 	bombs.clear();
-	for (size_t i = 0; i < enemies.size(); ++i) delete enemies[i];
+	for (size_t i = 0; i < enemies.size(); ++i) if (enemies[i] != NULL) delete enemies[i];
 	enemies.clear();
-	for (size_t i = 0; i < enemyAirs.size(); ++i) delete enemyAirs[i];
+	for (size_t i = 0; i < enemyAirs.size(); ++i) if (enemyAirs[i] != NULL) delete enemyAirs[i];
 	enemyAirs.clear();
-	for (size_t i = 0; i < enemyChasers.size(); ++i) delete enemyChasers[i];
+	for (size_t i = 0; i < enemyChasers.size(); ++i) if (enemyChasers[i] != NULL) delete enemyChasers[i];
 	enemyChasers.clear();
-	for (size_t i = 0; i < powerups.size(); ++i) delete powerups[i];
+	for (size_t i = 0; i < powerups.size(); ++i) if (powerups[i] != NULL) delete powerups[i];
 	powerups.clear();
 	activePillarDestructions.clear();
 
@@ -123,7 +125,7 @@ void Scene::init()
 	enemyChasers.push_back(enemyChaser);
 
 	currentTime = 0.0f;
-	timeRemainingMs = 180000;
+	timeRemainingMs = 240000;
 	bDropBombPressed = false;
 	updateCamera();
 }
@@ -143,10 +145,10 @@ void Scene::resetLevel()
 	for (size_t i = 0; i < enemies.size(); i++) if (enemies[i] != NULL) delete enemies[i];
 	enemies.clear();
 
-	for (size_t i = 0; i < enemyAirs.size(); i++) if (enemyAirs[i] != NULL) delete &enemyAirs[i];
+	for (size_t i = 0; i < enemyAirs.size(); i++) if (enemyAirs[i] != NULL) delete enemyAirs[i];
 	enemyAirs.clear();
 
-	for (size_t i = 0; i < enemyChasers.size(); i++) if (enemyChasers[i] != NULL) delete &enemyChasers[i];
+	for (size_t i = 0; i < enemyChasers.size(); i++) if (enemyChasers[i] != NULL) delete enemyChasers[i];
 	enemyChasers.clear();
 
 	for (size_t i = 0; i < powerups.size(); i++) if (powerups[i] != NULL) delete powerups[i];
@@ -193,6 +195,13 @@ void Scene::update(int deltaTime)
 {
 	currentTime += deltaTime;
 
+	if (timeRemainingMs > 0)
+	{
+		timeRemainingMs -= deltaTime;
+		if (timeRemainingMs < 0)
+			timeRemainingMs = 0;
+	}
+
 	// SOLTAR BOMBA
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
@@ -206,27 +215,21 @@ void Scene::update(int deltaTime)
 	{
 		bDropBombPressed = false;
 	}
+
 	static bool prevK = false;
 	bool k = Game::instance().getKey(GLFW_KEY_K);
 	if (k && !prevK)
 	{
 		for (unsigned int i = 0; i < enemies.size(); i++)
-		{
-			if (enemies[i] != NULL)
-				delete enemies[i];
-		}
+			if (enemies[i] != NULL) delete enemies[i];
 		enemies.clear();
+
 		for (unsigned int i = 0; i < enemyAirs.size(); i++)
-		{
-			if (enemyAirs[i] != NULL)
-				delete enemyAirs[i];
-		}
+			if (enemyAirs[i] != NULL) delete enemyAirs[i];
 		enemyAirs.clear();
+
 		for (unsigned int i = 0; i < enemyChasers.size(); i++)
-		{
-			if (enemyChasers[i] != NULL)
-				delete enemyChasers[i];
-		}
+			if (enemyChasers[i] != NULL) delete enemyChasers[i];
 		enemyChasers.clear();
 	}
 	prevK = k;
@@ -235,41 +238,31 @@ void Scene::update(int deltaTime)
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
-
 	// ANIMACIÓN DE LA CASCADA: LA BASE (BLOQUE 9) SUBE CASILLA A CASILLA
 	for (size_t i = 0; i < activePillarDestructions.size(); )
 	{
 		PillarDestruction& pd = activePillarDestructions[i];
-
 		pd.timerMs += deltaTime;
 
 		if (pd.timerMs >= pd.intervalMs)
 		{
 			pd.timerMs -= pd.intervalMs;
-
 			int tx = pd.tileX;
 			int ty = pd.currentY;
 
 			if (ty > pd.minY)
 			{
-				// 1. Convertir la casilla actual (antigua base) en cielo (bloque 10)
 				map->setTile(tx, ty, 10);
-
-				// 2. Subir una fila hacia arriba
 				pd.currentY--;
-
-				// 3. Colocar el bloque 9 en la nueva casilla para dar el efecto de elevación
 				map->setTile(tx, pd.currentY, 9);
 			}
 
-			// Si hemos alcanzado el límite (justo debajo del bloque 12), finaliza la animación
 			if (pd.currentY <= pd.minY)
 			{
 				activePillarDestructions.erase(activePillarDestructions.begin() + i);
 				continue;
 			}
 		}
-
 		++i;
 	}
 
@@ -313,15 +306,14 @@ void Scene::update(int deltaTime)
 
 	if (!player->isDying())
 	{
-		// COLISION JUGADOR VS ENEMIGOS
+		// COLISIÓN JUGADOR VS ENEMIGOS
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
 			if (enemies[i] != NULL && enemies[i]->isAlive() && !enemies[i]->isDying())
 			{
 				glm::vec2 enemyPos = enemies[i]->getPosition();
 				glm::vec2 enemySize = enemies[i]->getSize();
-
-				if (checkAABBCollision(playerPos, playerSize,enemyPos, enemySize)) player->hit();
+				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize)) player->hit();
 			}
 		}
 
@@ -331,7 +323,6 @@ void Scene::update(int deltaTime)
 			{
 				glm::vec2 enemyPos = enemyAirs[i]->getPosition();
 				glm::vec2 enemySize = enemyAirs[i]->getSize();
-
 				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize)) player->hit();
 			}
 		}
@@ -342,7 +333,6 @@ void Scene::update(int deltaTime)
 			{
 				glm::vec2 enemyPos = enemyChasers[i]->getPosition();
 				glm::vec2 enemySize = enemyChasers[i]->getSize();
-
 				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize)) player->hit();
 			}
 		}
@@ -359,62 +349,35 @@ void Scene::update(int deltaTime)
 				int bombTx = int(bombPos.x + 16.0f) / tileSize;
 				int bombTy = int(bombPos.y + 16.0f) / tileSize;
 
-				// DETECTAR Y DESTRUIR TILES
 				auto checkAndDestroyTile =
 					[&](int tx, int ty) -> bool
 					{
 						glm::ivec2 mapSize = map->getMapSize();
-
-						if (tx < 0 || ty < 0 || tx >= mapSize.x || ty >= mapSize.y)
-						{
-							return true;
-						}
+						if (tx < 0 || ty < 0 || tx >= mapSize.x || ty >= mapSize.y) return true;
 
 						int tileId = map->getTile(tx, ty);
 
-						// Arbusto destructible.
-						if (tileId == 3)
+						if (tileId == 3) // Arbusto
 						{
 							map->setTile(tx, ty, 10);
-
 							PowerUp* newPowerUp = new PowerUp();
 							int randomType = rand() % 12;
-
-							newPowerUp->init(
-								glm::ivec2(SCREEN_X, SCREEN_Y),
-								glm::ivec2(tx * tileSize, ty * tileSize),
-								randomType,
-								texProgram
-							);
-
+							newPowerUp->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(tx * tileSize, ty * tileSize), randomType, texProgram);
 							powerups.push_back(newPowerUp);
-
 							return true;
 						}
-						// Columna de cascada: bloque 12
-						else if (tileId == 12)
+						else if (tileId == 12) // Columna de cascada
 						{
-							// 1. Buscar la parte superior de la columna (bloque 12).
 							int topY = ty;
-
 							while (topY > 0)
 							{
 								int above = map->getTile(tx, topY - 1);
-
-								if (above == 12 || above == 11 || above == 9)
-								{
-									topY--;
-								}
-								else
-								{
-									break;
-								}
+								if (above == 12 || above == 11 || above == 9) topY--;
+								else break;
 							}
 
-							// La columna debe comenzar con el tile 12.
 							if (map->getTile(tx, topY) == 12)
 							{
-								// 2. Recorrer hacia abajo para encontrar la base (bloque 9).
 								int checkY = topY + 1;
 								int bottomY = topY;
 								bool foundBase = false;
@@ -422,26 +385,14 @@ void Scene::update(int deltaTime)
 								while (checkY < map->getMapSize().y)
 								{
 									int currentTile = map->getTile(tx, checkY);
-
-									if (currentTile != 11 && currentTile != 9)
-									{
-										break;
-									}
+									if (currentTile != 11 && currentTile != 9) break;
 
 									bottomY = checkY;
-
-									if (currentTile == 9)
-									{
-										foundBase = true;
-										break;
-									}
-
+									if (currentTile == 9) { foundBase = true; break; }
 									checkY++;
 								}
 
-								// 3. Comprobar si ya hay una animación activa en esta columna.
 								bool alreadyDestroying = false;
-
 								for (size_t k = 0; k < activePillarDestructions.size(); ++k)
 								{
 									if (activePillarDestructions[k].tileX == tx)
@@ -451,97 +402,52 @@ void Scene::update(int deltaTime)
 									}
 								}
 
-								// 4. Registrar la animación de ascenso si hay al menos un bloque 11 debajo de 12.
 								if (!alreadyDestroying && foundBase && bottomY > topY + 1)
 								{
 									PillarDestruction pd;
-
 									pd.tileX = tx;
-									pd.currentY = bottomY; // Posición Y de la base actual (bloque 9)
-									pd.minY = topY + 1;    // Se detendrá justo debajo del bloque 12
+									pd.currentY = bottomY;
+									pd.minY = topY + 1;
 									pd.timerMs = 0;
-									pd.intervalMs = 120;   // Cadencia entre cada paso de elevación (120ms)
-
+									pd.intervalMs = 120;
 									activePillarDestructions.push_back(pd);
 								}
 							}
-
-							// La explosión se detiene en la columna.
 							return true;
 						}
-						// Otros bloques sólidos.
 						else if (tileId != 0 && tileId != 10)
 						{
 							return true;
 						}
-
-						// Casilla vacía: la explosión continúa.
 						return false;
 					};
 
-				// Comprobar la casilla central.
 				checkAndDestroyTile(bombTx, bombTy);
 
-				bool stopLeft = false;
-				bool stopRight = false;
-				bool stopUp = false;
-				bool stopDown = false;
+				bool stopLeft = false, stopRight = false, stopUp = false, stopDown = false;
 
-				// Comprobar las cuatro direcciones de la explosión.
 				for (int r = 1; r <= blastRadius; ++r)
 				{
-					if (!stopLeft)
-						stopLeft = checkAndDestroyTile(bombTx - r, bombTy);
-
-					if (!stopRight)
-						stopRight = checkAndDestroyTile(bombTx + r, bombTy);
-
-					if (!stopUp)
-						stopUp = checkAndDestroyTile(bombTx, bombTy - r);
-
-					if (!stopDown)
-						stopDown = checkAndDestroyTile(bombTx, bombTy + r);
+					if (!stopLeft)  stopLeft = checkAndDestroyTile(bombTx - r, bombTy);
+					if (!stopRight) stopRight = checkAndDestroyTile(bombTx + r, bombTy);
+					if (!stopUp)    stopUp = checkAndDestroyTile(bombTx, bombTy - r);
+					if (!stopDown)  stopDown = checkAndDestroyTile(bombTx, bombTy + r);
 				}
 
-				// DAÑO AL JUGADOR
-				if (checkAABBCollision(playerPos, playerSize,bombPos, glm::vec2(tileSize, tileSize)))
-				{
+				// DAÑO AL JUGADOR POR EXPLOSIÓN
+				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
 					player->hit();
-				}
 
 				for (int r = 1; r <= blastRadius; ++r)
 				{
-					if (checkAABBCollision(
-						playerPos, playerSize,
-						bombPos + glm::vec2(-r * tileSize, 0),
-						glm::vec2(tileSize, tileSize)))
-					{
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 						player->hit();
-					}
-
-					if (checkAABBCollision(
-						playerPos, playerSize,
-						bombPos + glm::vec2(r * tileSize, 0),
-						glm::vec2(tileSize, tileSize)))
-					{
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 						player->hit();
-					}
-
-					if (checkAABBCollision(
-						playerPos, playerSize,
-						bombPos + glm::vec2(0, -r * tileSize),
-						glm::vec2(tileSize, tileSize)))
-					{
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
 						player->hit();
-					}
-
-					if (checkAABBCollision(
-						playerPos, playerSize,
-						bombPos + glm::vec2(0, r * tileSize),
-						glm::vec2(tileSize, tileSize)))
-					{
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
 						player->hit();
-					}
 				}
 
 				// DAÑO A LOS ENEMIGOS
@@ -552,21 +458,18 @@ void Scene::update(int deltaTime)
 						glm::vec2 ePos = enemies[j]->getPosition();
 						glm::vec2 eSize = enemies[j]->getSize();
 
-						if (checkAABBCollision(ePos, eSize,bombPos, glm::vec2(tileSize, tileSize)))
+						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize)))
 							enemies[j]->kill();
 
 						for (int r = 1; r <= blastRadius; ++r)
 						{
-							if (checkAABBCollision(ePos, eSize,bombPos + glm::vec2(-r * tileSize, 0),glm::vec2(tileSize, tileSize)))
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 								enemies[j]->kill();
-
-							if (checkAABBCollision(ePos, eSize,bombPos + glm::vec2(r * tileSize, 0),glm::vec2(tileSize, tileSize)))
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 								enemies[j]->kill();
-
-							if (checkAABBCollision(ePos, eSize,bombPos + glm::vec2(0, -r * tileSize),glm::vec2(tileSize, tileSize)))
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
 								enemies[j]->kill();
-
-							if (checkAABBCollision(ePos, eSize,bombPos + glm::vec2(0, r * tileSize),glm::vec2(tileSize, tileSize)))
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
 								enemies[j]->kill();
 						}
 					}
@@ -586,18 +489,16 @@ void Scene::update(int deltaTime)
 						{
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 								enemyAirs[j]->kill();
-
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 								enemyAirs[j]->kill();
-
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
 								enemyAirs[j]->kill();
-
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
 								enemyAirs[j]->kill();
 						}
 					}
 				}
+
 				for (size_t j = 0; j < enemyChasers.size(); ++j)
 				{
 					if (enemyChasers[j] != NULL && enemyChasers[j]->isAlive() && !enemyChasers[j]->isDying())
@@ -612,13 +513,10 @@ void Scene::update(int deltaTime)
 						{
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 								enemyChasers[j]->kill();
-
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
 								enemyChasers[j]->kill();
-
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
 								enemyChasers[j]->kill();
-
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
 								enemyChasers[j]->kill();
 						}
@@ -633,8 +531,7 @@ void Scene::update(int deltaTime)
 			glm::vec2 puPos = powerups[i]->getPosition();
 			glm::vec2 puSize = powerups[i]->getSize();
 
-			if (checkAABBCollision(
-				playerPos, playerSize, puPos, puSize))
+			if (checkAABBCollision(playerPos, playerSize, puPos, puSize))
 			{
 				int type = powerups[i]->getType();
 
@@ -759,28 +656,59 @@ void Scene::render()
 
 	for (size_t i = 0; i < bombs.size(); ++i)
 	{
-		bombs[i]->render();
+		if (bombs[i] != NULL)
+			bombs[i]->render();
 	}
 
 	for (size_t i = 0; i < enemies.size(); ++i)
 	{
-		if (enemies[i] != NULL)
+		if (enemies[i] != NULL && enemies[i]->isAlive())
 			enemies[i]->render();
 	}
 
 	for (size_t i = 0; i < enemyAirs.size(); ++i)
 	{
-		if (enemyAirs[i] != NULL)
+		if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive())
 			enemyAirs[i]->render();
 	}
 
 	for (size_t i = 0; i < enemyChasers.size(); ++i)
 	{
-		if (enemyChasers[i] != NULL)
+		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive())
 			enemyChasers[i]->render();
 	}
 
-	player->render();
+	if (player != NULL)
+		player->render();
+
+	// RENDERIZADO ÚNICO DEL HUD
+	if (player != NULL)
+	{
+		int remainingEnemies = 0;
+		for (size_t i = 0; i < enemies.size(); ++i)
+			if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
+
+		for (size_t i = 0; i < enemyAirs.size(); ++i)
+			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) remainingEnemies++;
+
+		for (size_t i = 0; i < enemyChasers.size(); ++i)
+			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) remainingEnemies++;
+
+		float zoom = 2.0f;
+		float viewWidth = SCREEN_WIDTH / zoom;
+		float viewHeight = SCREEN_HEIGHT / zoom;
+
+		hud.render(
+			timeRemainingMs,
+			player->getLives(),
+			player->hasHeart(),
+			remainingEnemies,
+			player->getMaxBombs(),
+			player->getBlastRadius(),
+			viewWidth,
+			viewHeight
+		);
+	}
 }
 
 void Scene::initShaders()

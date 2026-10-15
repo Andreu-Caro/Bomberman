@@ -8,9 +8,6 @@
 #include "TileMap.h"
 #include "PowerUp.h"
 
-// Player (Bomberman). Basado en el ejemplo de clase: es un Sprite con
-// posición, salto y colisiones contra el TileMap. Encima le añadimos
-// bombas, vidas y god mode para el minijuego.
 class Player
 {
 public:
@@ -26,21 +23,28 @@ public:
 	void setBombs(std::vector<Bomb*>* bombs);
 	glm::vec2 getPosition() const { return posPlayer; }
 
-	// Bombas: Scene pregunta cada frame si toca soltar una (con detección de flanco hecha aquí dentro)
+	// Consumir solicitud de bomba
 	bool consumeBombRequest();
 
 	void toggleGodMode() { godMode = !godMode; }
 	bool isGodMode() const { return godMode; }
 
-	void hit(); // llamado por Scene cuando toca un enemigo o le alcanza una explosión
-	bool isDying() const { return dyingMs > 0; } // para parpadeo de sprite
-	int getInvulnerableMs() const { return invulnerableMs; } // para parpadeo de sprite
-	int getDyingMs() const { return dyingMs; } // para parpadeo de sprite
+	void hit(); // Golpe por enemigo o explosión
+	bool isDying() const { return dyingMs > 0; }
+	int getInvulnerableMs() const { return invulnerableMs; }
+	int getDyingMs() const { return dyingMs; }
 	bool isAlive() const { return lives > 0; }
 	int getLives() const { return lives; }
-	void resetLives() { lives = 3; invulnerableMs = 0; dyingMs = 0; }
+	void resetLives() { lives = 2; invulnerableMs = 0; dyingMs = 0; }
 
 	void applyPowerUp(int type);
+
+	// --- GETTERS PARA EL HUD ---
+	int getBlastRadius() const { return blastRadius; }
+	int getMaxBombs() const { return maxBombs; }
+	int getHeartCount() const { return bHasHeart ? 1 : 0; }
+
+	bool hasHeart() const { return bHasHeart; }
 
 private:
 	bool bJumping;
@@ -54,22 +58,23 @@ private:
 
 	bool godMode;
 	bool bDying;
-	int lives;
+	int lives =  2;
 	int invulnerableMs; // ms de invulnerabilidad tras el último golpe
-	int dyingMs; // ms de parpadeo tras el último golpe
+	int dyingMs;        // ms de parpadeo/muerte
 
-	bool prevSpace, prevG; // para detección de flanco (una acción por pulsación, no por frame)
+	bool prevSpace, prevG;
 	bool bombRequest;
 
 	// Variables para los Power-Ups
 	int maxBombs = 1;
-	int blastRadius = 2;
+	int blastRadius = 1;
 	float speed = 2.0f;
 	bool bInvincible = false;
 	int invincibilityMs = 0;
 	bool bHasHeart = false;
 	bool bRemoteControl = false;
 	bool bPenetrate = false;
+	int itemCount = 2;  
 };
 
 #endif // _PLAYER_INCLUDE

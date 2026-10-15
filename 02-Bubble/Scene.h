@@ -11,6 +11,7 @@
 #include "Enemyair.h"
 #include "Enemychaser.h"
 #include "PowerUp.h"
+#include "HUD.h"
 
 using namespace std;
 
@@ -60,6 +61,8 @@ private:
 	void resetLevel();
 
 	std::vector<PillarDestruction> activePillarDestructions;
+
+	HUD hud;
 };
 
 #endif // _SCENE_INCLUDE

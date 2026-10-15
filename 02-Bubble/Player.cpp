@@ -1,5 +1,6 @@
 #include <cmath>
 #include <iostream>
+#include <algorithm>
 #include <GL/glew.h>
 #include "Player.h"
 #include "Game.h"
@@ -7,11 +8,10 @@
 #include "PowerUp.h"
 #include "SoundManager.h"
 
-
-#define JUMP_HEIGHT 96 
+#define JUMP_HEIGHT 96
 #define JUMP_ANGLE_STEP 12
 #define FALL_STEP 4
-#define MOVE_STEP 4
+#define BASE_MOVE_STEP 2
 #define INVULNERABLE_MS 1200
 #define DEATH_ANIM_MS 2000
 
@@ -25,6 +25,17 @@ Player::Player()
 	sprite = NULL;
 	map = NULL;
 	bombs = NULL;
+
+	// Valores por defecto iniciales
+	lives = 2;
+	blastRadius = 1;
+	maxBombs = 1;
+	speed = 2.0f;
+	bHasHeart = false;
+	bInvincible = false;
+	invincibilityMs = 0;
+	bRemoteControl = false;
+	bPenetrate = false;
 }
 
 Player::~Player()
@@ -38,7 +49,18 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	bJumping = false;
 	bDying = false;
 	godMode = false;
-	lives = 1;
+
+	// Inicialización de valores para el nivel (2 vidas, 1 de fuego)
+	lives = 2;
+	blastRadius = 1;
+	maxBombs = 1;
+	speed = 2.0f;
+	bHasHeart = false;
+	bInvincible = false;
+	invincibilityMs = 0;
+	bRemoteControl = false;
+	bPenetrate = false;
+
 	invulnerableMs = 0;
 	dyingMs = 0;
 	prevSpace = false;
@@ -149,17 +171,27 @@ void Player::update(int deltaTime)
 {
 	sprite->update(deltaTime);
 
+	// Actualización de estado de muerte e invulnerabilidad
 	if (dyingMs > 0)
 	{
 		dyingMs -= deltaTime;
 		if (dyingMs <= 0)
 			bDying = false;
-		sprite->update(deltaTime);
 		return;
 	}
 
 	if (invulnerableMs > 0)
 		invulnerableMs -= deltaTime;
+
+	if (bInvincible)
+	{
+		invincibilityMs -= deltaTime;
+		if (invincibilityMs <= 0)
+		{
+			invincibilityMs = 0;
+			bInvincible = false;
+		}
+	}
 
 	// SALTO Y CAÍDA
 	bool bOnGround = false;
@@ -182,13 +214,11 @@ void Player::update(int deltaTime)
 
 			if (jumpAngle < 90) // Subiendo en el salto
 			{
-				// Comprobar colisión con techo
 				if (map->collisionMoveUp(glm::ivec2(posPlayer.x, nextY), glm::ivec2(32, 32)))
 				{
-					// Interrumpir el ascenso al chocar con un bloque
 					bJumping = false;
 					int tileSize = map->getTileSize();
-					posPlayer.y = (nextY / tileSize + 1) * tileSize; // Reposicionar justo debajo del techo
+					posPlayer.y = (nextY / tileSize + 1) * tileSize;
 				}
 				else
 				{
@@ -226,30 +256,32 @@ void Player::update(int deltaTime)
 	}
 
 	// MOVIMIENTO HORIZONTAL
+	int moveStep = int(speed * BASE_MOVE_STEP);
+
 	if (Game::instance().getKey(GLFW_KEY_LEFT))
 	{
 		glm::vec2 newPos = glm::vec2(posPlayer);
-		newPos.x -= MOVE_STEP;
+		newPos.x -= moveStep;
 
 		bool hitWall = map->collisionMoveLeft(glm::ivec2(newPos), glm::ivec2(32, 32));
 		bool hitBomb = collisionWithBomb(newPos);
 
 		if (!hitWall && !hitBomb)
 		{
-			posPlayer.x -= MOVE_STEP;
+			posPlayer.x -= moveStep;
 		}
 	}
 	else if (Game::instance().getKey(GLFW_KEY_RIGHT))
 	{
 		glm::vec2 newPos = glm::vec2(posPlayer);
-		newPos.x += MOVE_STEP;
+		newPos.x += moveStep;
 
 		bool hitWall = map->collisionMoveRight(glm::ivec2(newPos), glm::ivec2(32, 32));
 		bool hitBomb = collisionWithBomb(newPos);
 
 		if (!hitWall && !hitBomb)
 		{
-			posPlayer.x += MOVE_STEP;
+			posPlayer.x += moveStep;
 		}
 	}
 
@@ -324,17 +356,28 @@ bool Player::consumeBombRequest()
 
 void Player::hit()
 {
-	if (godMode || invulnerableMs > 0 || dyingMs > 0)
+	if (godMode || bInvincible || invulnerableMs > 0 || dyingMs > 0)
 		return;
+
+	// Si se posee el Power-Up del Corazón, absorbe el impacto 1 vez
+	if (bHasHeart)
+	{
+		bHasHeart = false;
+		invulnerableMs = INVULNERABLE_MS;
+		return;
+	}
+
 	lives--;
 	dyingMs = DEATH_ANIM_MS;
 	bDying = true;
 	SoundManager::instance().stopMusic();
 	SoundManager::instance().playSound("sounds/death.mp3");
+
 	if (lives > 0)
 		sprite->changeAnimation(HIT_BALLS);
 	else
 		sprite->changeAnimation(DEATH_FINAL);
+
 	invulnerableMs = INVULNERABLE_MS;
 }
 
@@ -368,28 +411,28 @@ void Player::applyPowerUp(int type)
 		break;
 
 	case POWERUP_SPEED_UP:
-		speed = std::min(speed + 0.5f, 5.0f); // Sube velocidad hasta el máximo
+		speed = std::min(speed + 0.5f, 5.0f);
 		break;
 
 	case POWERUP_INVINCIBILITY:
 		bInvincible = true;
-		invincibilityMs = 28000; // 28 segundos de invencibilidad
+		invincibilityMs = 28000;
 		break;
 
 	case POWERUP_HEART:
-		bHasHeart = true; // Absorbe el próximo golpe recibido
+		bHasHeart = true;
 		break;
 
 	case POWERUP_CLOGS:
-		speed = std::max(speed - 0.5f, 1.0f); // Reduce la velocidad (mínimo 1.0)
+		speed = std::max(speed - 0.5f, 1.0f);
 		break;
 
 	case POWERUP_REMOTE_CONTROL:
-		bRemoteControl = true; // Cambia el comportamiento de detonación
+		bRemoteControl = true;
 		break;
 
 	case POWERUP_PENETRATE:
-		bPenetrate = true; // Las explosiones atraviesan bloques destructibles
+		bPenetrate = true;
 		break;
 
 	default:
