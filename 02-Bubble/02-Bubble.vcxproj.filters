@@ -57,9 +57,12 @@
     <ClInclude Include="BombCollision.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
+<<<<<<< Updated upstream
     <ClInclude Include="GameOver.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
+=======
+>>>>>>> Stashed changes
     <ClInclude Include="PowerUp.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
@@ -107,9 +110,12 @@
     <ClCompile Include="BombCollision.cpp">
       <Filter>Archivos de código fuente</Filter>
     </ClCompile>
+<<<<<<< Updated upstream
     <ClCompile Include="GameOver.cpp">
       <Filter>Archivos de código fuente</Filter>
     </ClCompile>
+=======
+>>>>>>> Stashed changes
     <ClCompile Include="PowerUp.cpp">
       <Filter>Archivos de código fuente</Filter>
     </ClCompile>
