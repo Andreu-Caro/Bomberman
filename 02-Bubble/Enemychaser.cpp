@@ -2,7 +2,6 @@
 #include <cstdlib>
 #include "EnemyChaser.h"
 #include "BombCollision.h"
-#include <iostream>
 
 
 #define FALL_STEP 4
@@ -89,7 +88,7 @@ bool EnemyChaser::tileBlocked(int tx, int ty) const
 	{
 		glm::ivec2 mapSize = map->getMapSize();
 		if (tx < 0 || tx >= mapSize.x || ty < 0 || ty >= mapSize.y)
-			return true; // fuera del mapa -> se trata como pared
+			return true; 
 
 		if (map->isSolidTile(map->getTile(tx, ty)))
 			return true;
@@ -136,29 +135,41 @@ void EnemyChaser::tryStep(int preferredDir)
 	int tx = posEnemy.x / tileSize;
 	int ty = (posEnemy.y + 16) / tileSize;
 
-	// Probamos primero la direccion preferida (hacia el jugador si se persigue,
-	// o la direccion de patrulla si no); si ahi esta bloqueado del todo,
-	// probamos la direccion contraria antes de rendirnos.
-	for (int attempt = 0; attempt < 2; attempt++)
+	if (bChasing)
 	{
-		int d = (attempt == 0) ? preferredDir : -preferredDir;
-
-		bool obstacleAhead = tileBlocked(tx + d, ty);
-		if (!obstacleAhead)
+		for (int attempt = 0; attempt < 2; attempt++)
 		{
-			startHop(d, 1);
-			return;
-		}
+			int d = (attempt == 0) ? preferredDir : -preferredDir;
 
-		bool obstacleBeyond = tileBlocked(tx + 2 * d, ty);
-		if (!obstacleBeyond)
-		{
-			startHop(d, 2);
-			return;
+			bool obstacleAhead = tileBlocked(tx + d, ty);
+			if (!obstacleAhead)
+			{
+				startHop(d, 1);
+				return;
+			}
+
+			bool obstacleBeyond = tileBlocked(tx + 2 * d, ty);
+			if (!obstacleBeyond)
+			{
+				startHop(d, 2);
+				return;
+			}
 		}
 	}
-	// Bloqueado en ambas direcciones: se queda quieto este ciclo y lo reintenta
-	// en el siguiente (hopPauseMs ya se resetea en el sitio desde donde se llama).
+	else
+	{
+
+		if (!tileBlocked(tx + dir, ty))
+		{
+			startHop(dir, 1);
+		}
+		else
+		{
+			dir = -dir;
+			if (!tileBlocked(tx + dir, ty))
+				startHop(dir, 1);
+		}
+	}
 }
 
 void EnemyChaser::kill()
@@ -214,9 +225,9 @@ void EnemyChaser::update(int deltaTime, const glm::ivec2& playerPos)
 		{
 			bJumping = false;
 			posEnemy.x = jumpStartX + jumpDir * jumpTilesCount * tileSize;
-
-			// Forzamos un chequeo de gravedad inmediato al aterrizar para fijarlo bien al suelo
 			map->collisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y);
+			if (bombs != NULL)
+				bombsCollisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y, *bombs);
 		}
 
 		sprite->setPosition(glm::vec2(float(tileMapDispl.x + posEnemy.x), float(tileMapDispl.y + groundY - arcY)));
@@ -242,9 +253,10 @@ void EnemyChaser::update(int deltaTime, const glm::ivec2& playerPos)
 		}
 	}
 
-	// Gravedad
 	posEnemy.y += FALL_STEP;
 	map->collisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y);
+	if (bombs != NULL)
+		bombsCollisionMoveDown(posEnemy, glm::ivec2(32, 32), &posEnemy.y, *bombs);
 
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posEnemy.x), float(tileMapDispl.y + posEnemy.y)));
 }

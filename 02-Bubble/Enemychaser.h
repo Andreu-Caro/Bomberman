@@ -8,8 +8,6 @@
 #include "Bomb.h"
 
 
-
-
 class EnemyChaser
 {
 public:

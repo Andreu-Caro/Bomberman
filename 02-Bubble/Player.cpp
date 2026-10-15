@@ -5,6 +5,7 @@
 #include "Game.h"
 #include "BombCollision.h"
 #include "PowerUp.h"
+#include "SoundManager.h"
 
 
 #define JUMP_HEIGHT 96 
@@ -328,6 +329,8 @@ void Player::hit()
 	lives--;
 	dyingMs = DEATH_ANIM_MS;
 	bDying = true;
+	SoundManager::instance().stopMusic();
+	SoundManager::instance().playSound("sounds/death.mp3");
 	if (lives > 0)
 		sprite->changeAnimation(HIT_BALLS);
 	else
