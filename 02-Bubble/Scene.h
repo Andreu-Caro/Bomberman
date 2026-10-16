@@ -35,6 +35,9 @@ public:
 	void render();
 	bool isGameOver() const;
 
+	void loadLevel(int levelNum);
+	void nextLevel();
+
 private:
 	void initShaders();
 	void updateCamera();
@@ -62,6 +65,8 @@ private:
 	std::vector<PillarDestruction> activePillarDestructions;
 
 	HUD hud;
+
+	int currentLevel;
 
 };
 
