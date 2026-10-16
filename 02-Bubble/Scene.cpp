@@ -829,5 +829,3 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 	return -1;
 }
 
-//14 7
-13 1
