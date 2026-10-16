@@ -23,6 +23,7 @@ public:
 	void setBombs(std::vector<Bomb*>* bombs);
 	glm::vec2 getPosition() const { return posPlayer; }
 
+
 	// Consumir solicitud de bomba
 	bool consumeBombRequest();
 
@@ -50,6 +51,9 @@ public:
 	bool hasPenetrate() const { return bPenetrate; }
 	bool isInvincible() const { return bInvincible || godMode; }
 
+	glm::vec2 getCollisionPos() const { return glm::vec2(posPlayer.x + 6.0f, posPlayer.y); }
+	glm::vec2 getCollisionSize() const { return glm::vec2(20.0f, 32.0f); }
+
 private:
 	bool bJumping;
 	bool collisionWithBomb(const glm::vec2& position);
@@ -62,7 +66,7 @@ private:
 
 	bool godMode;
 	bool bDying;
-	int lives =  2;
+	int lives = 2;
 	int invulnerableMs; // ms de invulnerabilidad tras el último golpe
 	int dyingMs;        // ms de parpadeo/muerte
 
@@ -78,7 +82,7 @@ private:
 	bool bHasHeart = false;
 	bool bRemoteControl = false;
 	bool bPenetrate = false;
-	int itemCount = 2;  
+	int itemCount = 2;
 };
 
 #endif // _PLAYER_INCLUDE

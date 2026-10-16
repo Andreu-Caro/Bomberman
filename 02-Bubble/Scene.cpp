@@ -279,7 +279,7 @@ void Scene::update(int deltaTime)
 	for (size_t i = 0; i < enemyChasers.size(); ++i)
 	{
 		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive())
-			enemyChasers[i]->update(deltaTime, player->getPosition());
+			enemyChasers[i]->update(deltaTime, player->getCollisionPos());
 	}
 
 	// ACTUALIZAR BOMBAS Y ELIMINAR LAS TERMINADAS
@@ -298,8 +298,9 @@ void Scene::update(int deltaTime)
 		}
 	}
 
-	glm::vec2 playerPos = player->getPosition();
-	glm::vec2 playerSize = glm::vec2(32, 32);
+	// CAJA DE COLISIÓN AJUSTADA DEL JUGADOR (20x32)
+	glm::vec2 playerPos = player->getCollisionPos();
+	glm::vec2 playerSize = player->getCollisionSize();
 
 	if (!player->isDying())
 	{
@@ -358,6 +359,7 @@ void Scene::update(int deltaTime)
 						// Arbusto destructible (Tile ID 3)
 						if (tileId == 3)
 						{
+							std::cout << "[DEBUG] Arbusto destruido en Tile -> tx: " << tx << ", ty: " << ty << std::endl;
 							map->setTile(tx, ty, 10);
 							int powerUpType = getPowerUpTypeForTile(tx, ty);
 
@@ -466,18 +468,22 @@ void Scene::update(int deltaTime)
 				}
 
 				// DAÑO AL JUGADOR POR EXPLOSIÓN
-				if (checkAABBCollision(playerPos, playerSize, bombPos, glm::vec2(tileSize, tileSize)))
+				float expPadding = 5.0f;
+				glm::vec2 expOffset(expPadding, expPadding);
+				glm::vec2 expHitboxSize(tileSize - 2.0f * expPadding, tileSize - 2.0f * expPadding);
+
+				if (checkAABBCollision(playerPos, playerSize, bombPos + expOffset, expHitboxSize))
 					player->hit();
 
 				for (int r = 1; r <= blastRadius; ++r)
 				{
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize)))
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0) + expOffset, expHitboxSize))
 						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize)))
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0) + expOffset, expHitboxSize))
 						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize)))
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize) + expOffset, expHitboxSize))
 						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize)))
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize) + expOffset, expHitboxSize))
 						player->hit();
 				}
 
@@ -793,32 +799,35 @@ bool Scene::isGameOver() const
 int Scene::getPowerUpTypeForTile(int tx, int ty) const
 {
 	// 1. Arbusto Superior Izquierdo (2 -> Índice 1: Fire Up)
-	if ((tx == 3 || tx == 4) && ty == 1)
+	if (tx == 3 && ty == 1) 
 		return 1;
 
 	// 2. Arbusto Superior Centro (Etiqueta 'X' -> Sin PowerUp)
-	if ((tx == 9 || tx == 10) && ty == 1)
+	if (tx == 9 && ty == 1)
 		return -1;
 
 	// 3. Arbusto Superior Derecho (7 -> Índice 6: Clogs)
-	if ((tx == 14 || tx == 15) && ty == 1)
+	if (tx == 13 && ty == 1)
 		return 6;
 
 	// 4. Arbusto Centro junto a la puerta (5 -> Índice 4: Heart)
-	if ((tx == 8 || tx == 9) && (ty == 4 || ty == 5))
+	if (tx == 8 && ty == 5)
 		return 4;
 
 	// 5. Arbusto Medio Derecho (3 -> Índice 2: Speed Up)
-	if ((tx == 15 || tx == 16) && (ty == 7 || ty == 8))
+	if (tx == 14 && ty == 7)
 		return 2;
 
 	// 6. Arbusto Abajo Izquierda [tx: 1, ty: 13] (3 -> Índice 2: Speed Up)
-	if ((tx == 1 || tx == 2) && (ty == 12 || ty == 13))
+	if (tx == 1 && ty == 13)
 		return 2;
 
 	// 7. Arbusto Abajo Centro [tx: 10, ty: 13] (1 -> Índice 0: Bomb Up)
-	if ((tx == 9 || tx == 10) && (ty == 12 || ty == 13))
+	if (tx == 10 && ty == 13)
 		return 0;
 
 	return -1;
 }
+
+//14 7
+13 1

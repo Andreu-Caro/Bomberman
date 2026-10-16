@@ -131,34 +131,33 @@ bool Player::collisionWithBomb(const glm::vec2& position)
 	if (bombs == NULL)
 		return false;
 
-	glm::vec2 playerSize(32.f, 32.f);
+	// Ancho reducido a 20px, altura intacta a 32px
+	glm::vec2 playerSize(20.f, 32.f);
+	glm::vec2 playerPos = position + glm::vec2(6.f, 0.f);
+	glm::vec2 currentPos = glm::vec2(posPlayer) + glm::vec2(6.f, 0.f);
 
 	for (Bomb* bomb : *bombs)
 	{
 		if (bomb == NULL || !bomb->isBlocking())
 			continue;
 
-		glm::vec2 bombPosition = glm::vec2(
-			bomb->getPosition().x,
-			bomb->getPosition().y
-		);
-
+		glm::vec2 bombPosition = glm::vec2(bomb->getPosition().x, bomb->getPosition().y);
 		glm::vec2 bombSize(32.f, 32.f);
 
 		bool currentlyInside =
-			posPlayer.x < bombPosition.x + bombSize.x &&
-			posPlayer.x + playerSize.x > bombPosition.x &&
-			posPlayer.y < bombPosition.y + bombSize.y &&
-			posPlayer.y + playerSize.y > bombPosition.y;
+			currentPos.x < bombPosition.x + bombSize.x &&
+			currentPos.x + playerSize.x > bombPosition.x &&
+			currentPos.y < bombPosition.y + bombSize.y &&
+			currentPos.y + playerSize.y > bombPosition.y;
 
 		if (currentlyInside)
 			continue;
 
 		bool willCollide =
-			position.x < bombPosition.x + bombSize.x &&
-			position.x + playerSize.x > bombPosition.x &&
-			position.y < bombPosition.y + bombSize.y &&
-			position.y + playerSize.y > bombPosition.y;
+			playerPos.x < bombPosition.x + bombSize.x &&
+			playerPos.x + playerSize.x > bombPosition.x &&
+			playerPos.y < bombPosition.y + bombSize.y &&
+			playerPos.y + playerSize.y > bombPosition.y;
 
 		if (willCollide)
 			return true;
@@ -171,7 +170,6 @@ void Player::update(int deltaTime)
 {
 	sprite->update(deltaTime);
 
-	// Actualización de estado de muerte e invulnerabilidad
 	if (dyingMs > 0)
 	{
 		dyingMs -= deltaTime;
@@ -193,6 +191,10 @@ void Player::update(int deltaTime)
 		}
 	}
 
+	// DEFINICIÓN DE LA CAJA REDUCIDA (20x32, desfase solo en X)
+	glm::ivec2 colSize(20, 32);
+	float offsetX = 6.0f;
+
 	// SALTO Y CAÍDA
 	bool bOnGround = false;
 
@@ -204,17 +206,19 @@ void Player::update(int deltaTime)
 		{
 			bJumping = false;
 			posPlayer.y = startY;
-			bOnGround = map->collisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y);
+			glm::vec2 colPos = glm::vec2(posPlayer.x + offsetX, posPlayer.y);
+			bOnGround = map->collisionMoveDown(colPos, colSize, &posPlayer.y);
 			if (!bOnGround && bombs != NULL)
-				bOnGround = bombsCollisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y, *bombs);
+				bOnGround = bombsCollisionMoveDown(colPos, colSize, &posPlayer.y, *bombs);
 		}
 		else
 		{
 			int nextY = int(startY - JUMP_HEIGHT * sin(3.14159f * jumpAngle / 180.f));
 
-			if (jumpAngle < 90) // Subiendo en el salto
+			if (jumpAngle < 90) // Subiendo
 			{
-				if (map->collisionMoveUp(glm::ivec2(posPlayer.x, nextY), glm::ivec2(32, 32)))
+				glm::vec2 colPos = glm::vec2(posPlayer.x + offsetX, nextY);
+				if (map->collisionMoveUp(colPos, colSize))
 				{
 					bJumping = false;
 					int tileSize = map->getTileSize();
@@ -225,12 +229,13 @@ void Player::update(int deltaTime)
 					posPlayer.y = nextY;
 				}
 			}
-			else // Bajando en el salto
+			else // Bajando
 			{
 				posPlayer.y = nextY;
-				bOnGround = map->collisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y);
+				glm::vec2 colPos = glm::vec2(posPlayer.x + offsetX, posPlayer.y);
+				bOnGround = map->collisionMoveDown(colPos, colSize, &posPlayer.y);
 				if (!bOnGround && bombs != NULL)
-					bOnGround = bombsCollisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y, *bombs);
+					bOnGround = bombsCollisionMoveDown(colPos, colSize, &posPlayer.y, *bombs);
 				if (bOnGround)
 					bJumping = false;
 			}
@@ -239,9 +244,10 @@ void Player::update(int deltaTime)
 	else
 	{
 		posPlayer.y += FALL_STEP;
-		bOnGround = map->collisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y);
+		glm::vec2 colPos = glm::vec2(posPlayer.x + offsetX, posPlayer.y);
+		bOnGround = map->collisionMoveDown(colPos, colSize, &posPlayer.y);
 		if (!bOnGround && bombs != NULL)
-			bOnGround = bombsCollisionMoveDown(posPlayer, glm::ivec2(32, 32), &posPlayer.y, *bombs);
+			bOnGround = bombsCollisionMoveDown(colPos, colSize, &posPlayer.y, *bombs);
 
 		if (bOnGround)
 		{
@@ -263,7 +269,8 @@ void Player::update(int deltaTime)
 		glm::vec2 newPos = glm::vec2(posPlayer);
 		newPos.x -= moveStep;
 
-		bool hitWall = map->collisionMoveLeft(glm::ivec2(newPos), glm::ivec2(32, 32));
+		glm::vec2 colPos = glm::vec2(newPos.x + offsetX, newPos.y);
+		bool hitWall = map->collisionMoveLeft(colPos, colSize);
 		bool hitBomb = collisionWithBomb(newPos);
 
 		if (!hitWall && !hitBomb)
@@ -276,7 +283,8 @@ void Player::update(int deltaTime)
 		glm::vec2 newPos = glm::vec2(posPlayer);
 		newPos.x += moveStep;
 
-		bool hitWall = map->collisionMoveRight(glm::ivec2(newPos), glm::ivec2(32, 32));
+		glm::vec2 colPos = glm::vec2(newPos.x + offsetX, newPos.y);
+		bool hitWall = map->collisionMoveRight(colPos, colSize);
 		bool hitBomb = collisionWithBomb(newPos);
 
 		if (!hitWall && !hitBomb)
@@ -285,7 +293,7 @@ void Player::update(int deltaTime)
 		}
 	}
 
-	// MÁQUINA DE ESTADOS PARA LAS ANIMACIONES
+	// ANIMACIONES Y TECLAS
 	if (!bOnGround && !bJumping)
 	{
 		if (Game::instance().getKey(GLFW_KEY_LEFT))
@@ -308,7 +316,7 @@ void Player::update(int deltaTime)
 		else if (sprite->animation() == MOVE_RIGHT || sprite->animation() == STAND_RIGHT)
 			sprite->changeAnimation(JUMP_RIGHT);
 	}
-	else // En el suelo
+	else
 	{
 		if (Game::instance().getKey(GLFW_KEY_LEFT))
 		{
@@ -329,13 +337,11 @@ void Player::update(int deltaTime)
 		}
 	}
 
-	// Bomba (flanco)
 	bool space = Game::instance().getKey(GLFW_KEY_SPACE);
 	if (space && !prevSpace)
 		bombRequest = true;
 	prevSpace = space;
 
-	// God mode (flanco)
 	bool g = Game::instance().getKey(GLFW_KEY_G);
 	if (g && !prevG)
 		toggleGodMode();
@@ -430,6 +436,7 @@ void Player::applyPowerUp(int type)
 	case POWERUP_REMOTE_CONTROL: // 9
 		bRemoteControl = true;
 		break;
+
 
 	case POWERUP_PENETRATE: // 10
 		bPenetrate = true;
