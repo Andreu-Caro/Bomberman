@@ -76,6 +76,12 @@ void Scene::init()
 {
 	initShaders();
 
+	if (player != NULL)
+	{
+		delete player;
+		player = NULL;
+	}
+
 	// Cargar sprite de la imagen exit.png
 	exitTexture.loadFromFile("images/exit.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	exitTexture.setMagFilter(GL_NEAREST);
@@ -130,6 +136,12 @@ void Scene::loadLevel(int levelNum)
 	bTouchingDoor = false;
 	exitBlinkTimerMs = 0;
 
+	int savedLives = -1;
+	if (player != NULL)
+	{
+		savedLives = player->getLives();
+	}
+
 	if (map != NULL) { delete map; map = NULL; }
 
 	for (size_t i = 0; i < bombs.size(); ++i) if (bombs[i] != NULL) delete bombs[i];
@@ -154,6 +166,11 @@ void Scene::loadLevel(int levelNum)
 	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
 	player->setTileMap(map);
 	player->setBombs(&bombs);
+
+	if (savedLives != -1)
+	{
+		player->setLives(savedLives);
+	}
 
 	int tileSize = map->getTileSize();
 

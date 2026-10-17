@@ -35,6 +35,7 @@ public:
 	int getInvulnerableMs() const { return invulnerableMs; }
 	int getDyingMs() const { return dyingMs; }
 	bool isAlive() const { return lives > 0; }
+	void setLives(int l) { lives = l; }
 	int getLives() const { return lives; }
 	void resetLives() { lives = 2; invulnerableMs = 0; dyingMs = 0; }
 
