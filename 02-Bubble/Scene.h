@@ -67,6 +67,8 @@ private:
 	HUD hud;
 
 	int currentLevel;
+	int doorContactTimeMs;  
+	bool bDoorOpened;       
 
 };
 

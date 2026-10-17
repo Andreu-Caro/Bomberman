@@ -33,6 +33,8 @@ Scene::Scene()
 	bDropBombPressed = false;
 	timeRemainingMs = 240000;
 	currentLevel = 1;
+	doorContactTimeMs = 0;
+	bDoorOpened = false;
 }
 
 Scene::~Scene()
@@ -77,6 +79,8 @@ void Scene::init()
 void Scene::loadLevel(int levelNum)
 {
 	currentLevel = levelNum;
+	doorContactTimeMs = 0;
+	bDoorOpened = false;
 
 	if (map != NULL) { delete map; map = NULL; }
 
@@ -161,7 +165,7 @@ void Scene::loadLevel(int levelNum)
 void Scene::nextLevel()
 {
 	currentLevel++;
-	if (currentLevel > 2) // Si no hay más niveles, vuelve al menú principal
+	if (currentLevel > 2)
 	{
 		Game::instance().goToMenu();
 	}
@@ -455,8 +459,7 @@ void Scene::update(int deltaTime)
 						glm::vec2 ePos = enemies[j]->getPosition();
 						glm::vec2 eSize = enemies[j]->getSize();
 
-						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize)))
-							enemies[j]->kill();
+						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemies[j]->kill();
 
 						for (int r = 1; r <= blastRadius; ++r)
 						{
@@ -536,7 +539,7 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// COMPROBACIÓN DE LA PUERTA Y CAMBIO DE NIVEL
+		// COMPROBACIÓN DE LA PUERTA Y CAMBIO DE NIVEL CON ESPERA DE 3 SEGUNDOS
 		int remainingEnemies = 0;
 		for (size_t i = 0; i < enemies.size(); ++i)
 			if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
@@ -549,10 +552,26 @@ void Scene::update(int deltaTime)
 
 		if (remainingEnemies == 0)
 		{
-			int tileSize = map->getTileSize();
 			glm::ivec2 mapSize = map->getMapSize();
 
-			// Ampliamos el área de comprobación en 3px para detectar el contacto con el bloque de la puerta
+			// 1. Convertir la puerta (Tile 4) al bloque abierto (Tile 24)
+			if (!bDoorOpened)
+			{
+				for (int ty = 0; ty < mapSize.y; ++ty)
+				{
+					for (int tx = 0; tx < mapSize.x; ++tx)
+					{
+						if (map->getTile(tx, ty) == 4)
+						{
+							map->setTile(tx, ty, 24);
+						}
+					}
+				}
+				bDoorOpened = true;
+			}
+
+			// 2. Comprobar si el jugador toca la puerta (Tile 24 o 4)
+			int tileSize = map->getTileSize();
 			float margin = 3.0f;
 			glm::vec2 doorCheckPos = playerPos - glm::vec2(margin, margin);
 			glm::vec2 doorCheckSize = playerSize + glm::vec2(2.0f * margin, 2.0f * margin);
@@ -567,7 +586,8 @@ void Scene::update(int deltaTime)
 			{
 				for (int tx = minTileX; tx <= maxTileX; ++tx)
 				{
-					if (map->getTile(tx, ty) == 4) // Tile 4 es la puerta
+					int tile = map->getTile(tx, ty);
+					if (tile == 4 || tile == 24)
 					{
 						touchingDoor = true;
 						break;
@@ -576,11 +596,24 @@ void Scene::update(int deltaTime)
 				if (touchingDoor) break;
 			}
 
+			// 3. Temporizador de 3 segundos (3000 ms) en contacto continuo
 			if (touchingDoor)
 			{
-				nextLevel();
-				return;
+				doorContactTimeMs += deltaTime;
+				if (doorContactTimeMs >= 3000)
+				{
+					nextLevel();
+					return;
+				}
 			}
+			else
+			{
+				doorContactTimeMs = 0; // Se reinicia si el jugador se aparta
+			}
+		}
+		else
+		{
+			doorContactTimeMs = 0;
 		}
 	}
 
