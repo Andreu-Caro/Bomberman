@@ -1,8 +1,11 @@
 #ifndef _SCENE_INCLUDE
 #define _SCENE_INCLUDE
 
-#include <vector>
 #include <glm/glm.hpp>
+#include <vector>
+#include <string>
+#include <GL/glew.h>
+
 #include "ShaderProgram.h"
 #include "TileMap.h"
 #include "Player.h"
@@ -12,11 +15,16 @@
 #include "Enemychaser.h"
 #include "PowerUp.h"
 #include "HUD.h"
+#include "Sprite.h"
+#include "Texture.h"
 
-using namespace std;
+enum TransitionState {
+	TRANS_NONE,
+	TRANS_FADE_IN,
+	TRANS_FADE_OUT
+};
 
-struct PillarDestruction
-{
+struct PillarDestruction {
 	int tileX;
 	int currentY;
 	int minY;
@@ -33,10 +41,11 @@ public:
 	void init();
 	void update(int deltaTime);
 	void render();
-	bool isGameOver() const;
 
 	void loadLevel(int levelNum);
 	void nextLevel();
+	void resetLevel();
+	bool isGameOver() const;
 
 private:
 	void initShaders();
@@ -44,32 +53,42 @@ private:
 	void dropBomb();
 	int getPowerUpTypeForTile(int tx, int ty) const;
 
+private:
 	TileMap* map;
 	Player* player;
-	vector<Bomb*> bombs;
-	vector<Enemy*> enemies;
-	vector<EnemyAir*> enemyAirs;
-	vector<EnemyChaser*> enemyChasers;
+	HUD hud;
 	ShaderProgram texProgram;
-	float currentTime;
 	glm::mat4 projection;
 	glm::vec2 cameraPos;
 
-	vector<PowerUp*> powerups;
-
-	bool bDropBombPressed;
-	int timeRemainingMs;
-
-	void resetLevel();
-
+	std::vector<Bomb*> bombs;
+	std::vector<Enemy*> enemies;
+	std::vector<EnemyAir*> enemyAirs;
+	std::vector<EnemyChaser*> enemyChasers;
+	std::vector<PowerUp*> powerups;
 	std::vector<PillarDestruction> activePillarDestructions;
 
-	HUD hud;
+	float currentTime;
+	int timeRemainingMs;
+	bool bDropBombPressed;
 
+	// Control de puerta y nivel
 	int currentLevel;
-	int doorContactTimeMs;  
-	bool bDoorOpened;       
+	int doorContactTimeMs;
+	bool bDoorOpened;
+	bool bTouchingDoor;
 
+	// Cartel EXIT! fijo en pantalla
+	Texture exitTexture;
+	Sprite* exitSprite;
+	int exitBlinkTimerMs;
+
+	// Transicion a pantalla blanca
+	TransitionState transitionState;
+	float fadeAlpha;
+	GLuint whiteTexture;
+	GLuint quadVAO;
+	GLuint quadVBO;
 };
 
 #endif // _SCENE_INCLUDE

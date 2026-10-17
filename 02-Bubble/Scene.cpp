@@ -5,10 +5,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "Scene.h"
 #include "Game.h"
-#include "Enemy.h"
-#include "Enemyair.h"
-#include "Enemychaser.h"
-#include "PowerUp.h"
 #include "SoundManager.h"
 
 using namespace std;
@@ -35,42 +31,92 @@ Scene::Scene()
 	currentLevel = 1;
 	doorContactTimeMs = 0;
 	bDoorOpened = false;
+	bTouchingDoor = false;
+
+	transitionState = TRANS_NONE;
+	fadeAlpha = 0.0f;
+	whiteTexture = 0;
+	quadVAO = 0;
+	quadVBO = 0;
+
+	exitSprite = NULL;
+	exitBlinkTimerMs = 0;
 }
 
 Scene::~Scene()
 {
 	texProgram.free();
-	if (map != NULL)
-		delete map;
-	if (player != NULL)
-		delete player;
+	if (map != NULL) delete map;
+	if (player != NULL) delete player;
 
-	for (size_t i = 0; i < bombs.size(); i++)
-		if (bombs[i] != NULL) delete bombs[i];
+	for (size_t i = 0; i < bombs.size(); i++) if (bombs[i] != NULL) delete bombs[i];
 	bombs.clear();
 
-	for (size_t i = 0; i < enemies.size(); i++)
-		if (enemies[i] != NULL) delete enemies[i];
+	for (size_t i = 0; i < enemies.size(); i++) if (enemies[i] != NULL) delete enemies[i];
 	enemies.clear();
 
-	for (size_t i = 0; i < enemyAirs.size(); i++)
-		if (enemyAirs[i] != NULL) delete enemyAirs[i];
+	for (size_t i = 0; i < enemyAirs.size(); i++) if (enemyAirs[i] != NULL) delete enemyAirs[i];
 	enemyAirs.clear();
 
-	for (size_t i = 0; i < enemyChasers.size(); i++)
-		if (enemyChasers[i] != NULL) delete enemyChasers[i];
+	for (size_t i = 0; i < enemyChasers.size(); i++) if (enemyChasers[i] != NULL) delete enemyChasers[i];
 	enemyChasers.clear();
 
-	for (size_t i = 0; i < powerups.size(); i++)
-		if (powerups[i] != NULL) delete powerups[i];
+	for (size_t i = 0; i < powerups.size(); i++) if (powerups[i] != NULL) delete powerups[i];
 	powerups.clear();
 
 	activePillarDestructions.clear();
+
+	if (exitSprite != NULL) delete exitSprite;
+	if (whiteTexture != 0) glDeleteTextures(1, &whiteTexture);
+	if (quadVAO != 0) glDeleteVertexArrays(1, &quadVAO);
+	if (quadVBO != 0) glDeleteBuffers(1, &quadVBO);
 }
 
 void Scene::init()
 {
 	initShaders();
+
+	// Cargar sprite de la imagen exit.png
+	exitTexture.loadFromFile("images/exit.png", TEXTURE_PIXEL_FORMAT_RGBA);
+	exitTexture.setMagFilter(GL_NEAREST);
+	exitTexture.setMinFilter(GL_NEAREST);
+	exitSprite = Sprite::createSprite(glm::ivec2(64, 32), glm::vec2(1.0f, 1.0f), &exitTexture, &texProgram);
+	exitSprite->setNumberAnimations(1);
+	exitSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
+	exitSprite->changeAnimation(0);
+
+	// Textura blanca 1x1 para el fundido
+	unsigned char whitePixel[4] = { 255, 255, 255, 255 };
+	glGenTextures(1, &whiteTexture);
+	glBindTexture(GL_TEXTURE_2D, whiteTexture);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, whitePixel);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+	float quadVertices[] = {
+		0.0f, 0.0f, 0.0f, 0.0f,
+		1.0f, 0.0f, 1.0f, 0.0f,
+		1.0f, 1.0f, 1.0f, 1.0f,
+
+		0.0f, 0.0f, 0.0f, 0.0f,
+		1.0f, 1.0f, 1.0f, 1.0f,
+		0.0f, 1.0f, 0.0f, 1.0f
+	};
+
+	glGenVertexArrays(1, &quadVAO);
+	glGenBuffers(1, &quadVBO);
+	glBindVertexArray(quadVAO);
+	glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
+
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+
+	glBindVertexArray(0);
+
 	hud.init(texProgram);
 	currentLevel = 1;
 	loadLevel(currentLevel);
@@ -81,6 +127,8 @@ void Scene::loadLevel(int levelNum)
 	currentLevel = levelNum;
 	doorContactTimeMs = 0;
 	bDoorOpened = false;
+	bTouchingDoor = false;
+	exitBlinkTimerMs = 0;
 
 	if (map != NULL) { delete map; map = NULL; }
 
@@ -109,7 +157,6 @@ void Scene::loadLevel(int levelNum)
 
 	int tileSize = map->getTileSize();
 
-	// Configurar enemigos según el nivel
 	if (currentLevel == 1)
 	{
 		Enemy* enemy1 = new Enemy();
@@ -182,16 +229,38 @@ void Scene::resetLevel()
 
 void Scene::update(int deltaTime)
 {
+	exitBlinkTimerMs += deltaTime;
+
+	// Transicion de pantalla
+	if (transitionState == TRANS_FADE_IN)
+	{
+		fadeAlpha += deltaTime / 800.0f;
+		if (fadeAlpha >= 1.0f)
+		{
+			fadeAlpha = 1.0f;
+			nextLevel();
+			transitionState = TRANS_FADE_OUT;
+		}
+	}
+	else if (transitionState == TRANS_FADE_OUT)
+	{
+		fadeAlpha -= deltaTime / 800.0f;
+		if (fadeAlpha <= 0.0f)
+		{
+			fadeAlpha = 0.0f;
+			transitionState = TRANS_NONE;
+		}
+	}
+
 	currentTime += deltaTime;
 
 	if (timeRemainingMs > 0)
 	{
 		timeRemainingMs -= deltaTime;
-		if (timeRemainingMs < 0)
-			timeRemainingMs = 0;
+		if (timeRemainingMs < 0) timeRemainingMs = 0;
 	}
 
-	// SOLTAR BOMBA
+	// Soltar bomba
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
 		if (!bDropBombPressed)
@@ -205,26 +274,22 @@ void Scene::update(int deltaTime)
 		bDropBombPressed = false;
 	}
 
-	// CONTROL REMOTO (DETONACIÓN CON 'X')
+	// Control remoto
 	static bool prevX = false;
 	bool keyX = Game::instance().getKey('x') || Game::instance().getKey('X');
 	if (keyX && !prevX && player->hasRemoteControl())
 	{
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
-			if (bombs[i] != NULL && !bombs[i]->isDone())
-			{
-				bombs[i]->explode();
-			}
+			if (bombs[i] != NULL && !bombs[i]->isDone()) bombs[i]->explode();
 		}
 	}
 	prevX = keyX;
 
-	// ACTUALIZAR JUGADOR
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
-	// ANIMACIÓN DE LA CASCADA
+	// Cascada
 	for (size_t i = 0; i < activePillarDestructions.size(); )
 	{
 		PillarDestruction& pd = activePillarDestructions[i];
@@ -252,55 +317,39 @@ void Scene::update(int deltaTime)
 		++i;
 	}
 
-	// ACTUALIZAR ENEMIGOS
+	// Enemigos
 	for (size_t i = 0; i < enemies.size(); ++i)
-	{
-		if (enemies[i] != NULL && enemies[i]->isAlive())
-			enemies[i]->update(deltaTime);
-	}
+		if (enemies[i] != NULL && enemies[i]->isAlive()) enemies[i]->update(deltaTime);
 
 	for (size_t i = 0; i < enemyAirs.size(); ++i)
-	{
-		if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive())
-			enemyAirs[i]->update(deltaTime);
-	}
+		if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) enemyAirs[i]->update(deltaTime);
 
 	for (size_t i = 0; i < enemyChasers.size(); ++i)
-	{
-		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive())
-			enemyChasers[i]->update(deltaTime, player->getCollisionPos());
-	}
+		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->update(deltaTime, player->getCollisionPos());
 
-	// ACTUALIZAR BOMBAS
+	// Bombas
 	for (size_t i = 0; i < bombs.size(); )
 	{
 		bombs[i]->update(deltaTime);
-
 		if (bombs[i]->isDone())
 		{
 			delete bombs[i];
 			bombs.erase(bombs.begin() + i);
 		}
-		else
-		{
-			++i;
-		}
+		else ++i;
 	}
 
-	// CAJA DE COLISIÓN DEL JUGADOR
 	glm::vec2 playerPos = player->getCollisionPos();
 	glm::vec2 playerSize = player->getCollisionSize();
 
 	if (!player->isDying())
 	{
-		// COLISIÓN JUGADOR VS ENEMIGOS
+		// Colisiones jugador vs enemigos
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
 			if (enemies[i] != NULL && enemies[i]->isAlive() && !enemies[i]->isDying())
 			{
-				glm::vec2 enemyPos = enemies[i]->getPosition();
-				glm::vec2 enemySize = enemies[i]->getSize();
-				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize)) player->hit();
+				if (checkAABBCollision(playerPos, playerSize, enemies[i]->getPosition(), enemies[i]->getSize())) player->hit();
 			}
 		}
 
@@ -308,9 +357,7 @@ void Scene::update(int deltaTime)
 		{
 			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive() && !enemyAirs[i]->isDying())
 			{
-				glm::vec2 enemyPos = enemyAirs[i]->getPosition();
-				glm::vec2 enemySize = enemyAirs[i]->getSize();
-				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize)) player->hit();
+				if (checkAABBCollision(playerPos, playerSize, enemyAirs[i]->getPosition(), enemyAirs[i]->getSize())) player->hit();
 			}
 		}
 
@@ -318,13 +365,11 @@ void Scene::update(int deltaTime)
 		{
 			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive() && !enemyChasers[i]->isDying())
 			{
-				glm::vec2 enemyPos = enemyChasers[i]->getPosition();
-				glm::vec2 enemySize = enemyChasers[i]->getSize();
-				if (checkAABBCollision(playerPos, playerSize, enemyPos, enemySize)) player->hit();
+				if (checkAABBCollision(playerPos, playerSize, enemyChasers[i]->getPosition(), enemyChasers[i]->getSize())) player->hit();
 			}
 		}
 
-		// COLISIONES DE LA EXPLOSIÓN
+		// Explosiones
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
 			if (bombs[i]->getState() == BOMB_EXPLODING)
@@ -337,90 +382,75 @@ void Scene::update(int deltaTime)
 				int bombTx = int(bombPos.x + 16.0f) / tileSize;
 				int bombTy = int(bombPos.y + 16.0f) / tileSize;
 
-				auto checkAndDestroyTile =
-					[&](int tx, int ty) -> bool
+				auto checkAndDestroyTile = [&](int tx, int ty) -> bool {
+					glm::ivec2 mapSize = map->getMapSize();
+					if (tx < 0 || ty < 0 || tx >= mapSize.x || ty >= mapSize.y) return true;
+
+					int tileId = map->getTile(tx, ty);
+
+					if (tileId == 3)
 					{
-						glm::ivec2 mapSize = map->getMapSize();
-						if (tx < 0 || ty < 0 || tx >= mapSize.x || ty >= mapSize.y) return true;
-
-						int tileId = map->getTile(tx, ty);
-
-						if (tileId == 3) // Arbusto
+						map->setTile(tx, ty, 10);
+						int powerUpType = getPowerUpTypeForTile(tx, ty);
+						if (powerUpType != -1)
 						{
-							map->setTile(tx, ty, 10);
-							int powerUpType = getPowerUpTypeForTile(tx, ty);
-
-							if (powerUpType != -1)
-							{
-								PowerUp* newPowerUp = new PowerUp();
-								newPowerUp->init(
-									glm::ivec2(SCREEN_X, SCREEN_Y),
-									glm::ivec2(tx * tileSize, ty * tileSize),
-									powerUpType,
-									texProgram
-								);
-								powerups.push_back(newPowerUp);
-							}
-
-							return !bPenetrate;
+							PowerUp* newPowerUp = new PowerUp();
+							newPowerUp->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(tx * tileSize, ty * tileSize), powerUpType, texProgram);
+							powerups.push_back(newPowerUp);
 						}
-						else if (tileId == 12) // Cascada
+						return !bPenetrate;
+					}
+					else if (tileId == 12)
+					{
+						int topY = ty;
+						while (topY > 0)
 						{
-							int topY = ty;
-							while (topY > 0)
-							{
-								int above = map->getTile(tx, topY - 1);
-								if (above == 12 || above == 11 || above == 9) topY--;
-								else break;
-							}
-
-							if (map->getTile(tx, topY) == 12)
-							{
-								int checkY = topY + 1;
-								int bottomY = topY;
-								bool foundBase = false;
-
-								while (checkY < map->getMapSize().y)
-								{
-									int currentTile = map->getTile(tx, checkY);
-									if (currentTile != 11 && currentTile != 9) break;
-
-									bottomY = checkY;
-									if (currentTile == 9) { foundBase = true; break; }
-									checkY++;
-								}
-
-								bool alreadyDestroying = false;
-								for (size_t k = 0; k < activePillarDestructions.size(); ++k)
-								{
-									if (activePillarDestructions[k].tileX == tx) { alreadyDestroying = true; break; }
-								}
-
-								if (!alreadyDestroying && foundBase && bottomY > topY + 1)
-								{
-									PillarDestruction pd;
-									pd.tileX = tx;
-									pd.currentY = bottomY;
-									pd.minY = topY + 1;
-									pd.timerMs = 0;
-									pd.intervalMs = 120;
-
-									activePillarDestructions.push_back(pd);
-								}
-							}
-
-							return true;
-						}
-						else if (tileId != 0 && tileId != 10)
-						{
-							return true;
+							int above = map->getTile(tx, topY - 1);
+							if (above == 12 || above == 11 || above == 9) topY--;
+							else break;
 						}
 
-						return false;
+						if (map->getTile(tx, topY) == 12)
+						{
+							int checkY = topY + 1;
+							int bottomY = topY;
+							bool foundBase = false;
+
+							while (checkY < map->getMapSize().y)
+							{
+								int currentTile = map->getTile(tx, checkY);
+								if (currentTile != 11 && currentTile != 9) break;
+
+								bottomY = checkY;
+								if (currentTile == 9) { foundBase = true; break; }
+								checkY++;
+							}
+
+							bool alreadyDestroying = false;
+							for (size_t k = 0; k < activePillarDestructions.size(); ++k)
+							{
+								if (activePillarDestructions[k].tileX == tx) { alreadyDestroying = true; break; }
+							}
+
+							if (!alreadyDestroying && foundBase && bottomY > topY + 1)
+							{
+								PillarDestruction pd;
+								pd.tileX = tx;
+								pd.currentY = bottomY;
+								pd.minY = topY + 1;
+								pd.timerMs = 0;
+								pd.intervalMs = 120;
+								activePillarDestructions.push_back(pd);
+							}
+						}
+						return true;
+					}
+					else if (tileId != 0 && tileId != 10) return true;
+
+					return false;
 					};
 
 				checkAndDestroyTile(bombTx, bombTy);
-
 				bool stopLeft = false, stopRight = false, stopUp = false, stopDown = false;
 
 				for (int r = 1; r <= blastRadius; ++r)
@@ -431,27 +461,22 @@ void Scene::update(int deltaTime)
 					if (!stopDown)  stopDown = checkAndDestroyTile(bombTx, bombTy + r);
 				}
 
-				// DAÑO AL JUGADOR POR EXPLOSIÓN
+				// Dano al jugador
 				float expPadding = 5.0f;
 				glm::vec2 expOffset(expPadding, expPadding);
 				glm::vec2 expHitboxSize(tileSize - 2.0f * expPadding, tileSize - 2.0f * expPadding);
 
-				if (checkAABBCollision(playerPos, playerSize, bombPos + expOffset, expHitboxSize))
-					player->hit();
+				if (checkAABBCollision(playerPos, playerSize, bombPos + expOffset, expHitboxSize)) player->hit();
 
 				for (int r = 1; r <= blastRadius; ++r)
 				{
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0) + expOffset, expHitboxSize))
-						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0) + expOffset, expHitboxSize))
-						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize) + expOffset, expHitboxSize))
-						player->hit();
-					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize) + expOffset, expHitboxSize))
-						player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(-r * tileSize, 0) + expOffset, expHitboxSize)) player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(r * tileSize, 0) + expOffset, expHitboxSize)) player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, -r * tileSize) + expOffset, expHitboxSize)) player->hit();
+					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize) + expOffset, expHitboxSize)) player->hit();
 				}
 
-				// DAÑO A ENEMIGOS
+				// Dano a enemigos
 				for (size_t j = 0; j < enemies.size(); ++j)
 				{
 					if (enemies[j] != NULL && enemies[j]->isAlive() && !enemies[j]->isDying())
@@ -460,7 +485,6 @@ void Scene::update(int deltaTime)
 						glm::vec2 eSize = enemies[j]->getSize();
 
 						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemies[j]->kill();
-
 						for (int r = 1; r <= blastRadius; ++r)
 						{
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
@@ -479,7 +503,6 @@ void Scene::update(int deltaTime)
 						glm::vec2 eSize = enemyAirs[j]->getSize();
 
 						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
-
 						for (int r = 1; r <= blastRadius; ++r)
 						{
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
@@ -498,7 +521,6 @@ void Scene::update(int deltaTime)
 						glm::vec2 eSize = enemyChasers[j]->getSize();
 
 						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
-
 						for (int r = 1; r <= blastRadius; ++r)
 						{
 							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
@@ -511,35 +533,22 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// RECOGER POWER-UPS
+		// PowerUps
 		for (size_t i = 0; i < powerups.size(); )
 		{
-			glm::vec2 puPos = powerups[i]->getPosition();
-			glm::vec2 puSize = powerups[i]->getSize();
-
-			if (checkAABBCollision(playerPos, playerSize, puPos, puSize))
+			if (checkAABBCollision(playerPos, playerSize, powerups[i]->getPosition(), powerups[i]->getSize()))
 			{
 				int type = powerups[i]->getType();
-
-				if (type == POWERUP_CLOCK)
-				{
-					timeRemainingMs += 60000;
-				}
-				else
-				{
-					player->applyPowerUp(type);
-				}
+				if (type == POWERUP_CLOCK) timeRemainingMs += 60000;
+				else player->applyPowerUp(type);
 
 				delete powerups[i];
 				powerups.erase(powerups.begin() + i);
 			}
-			else
-			{
-				++i;
-			}
+			else ++i;
 		}
 
-		// COMPROBACIÓN DE LA PUERTA Y CAMBIO DE NIVEL CON ESPERA DE 3 SEGUNDOS
+		// Puerta y cambio de nivel
 		int remainingEnemies = 0;
 		for (size_t i = 0; i < enemies.size(); ++i)
 			if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
@@ -553,6 +562,7 @@ void Scene::update(int deltaTime)
 		if (remainingEnemies == 0)
 		{
 			glm::ivec2 mapSize = map->getMapSize();
+			int tileSize = map->getTileSize();
 
 			// 1. Convertir la puerta (Tile 4) al bloque abierto (Tile 24)
 			if (!bDoorOpened)
@@ -570,8 +580,7 @@ void Scene::update(int deltaTime)
 				bDoorOpened = true;
 			}
 
-			// 2. Comprobar si el jugador toca la puerta (Tile 24 o 4)
-			int tileSize = map->getTileSize();
+			// 2. Comprobar si el jugador toca la puerta (bloque 24)
 			float margin = 3.0f;
 			glm::vec2 doorCheckPos = playerPos - glm::vec2(margin, margin);
 			glm::vec2 doorCheckSize = playerSize + glm::vec2(2.0f * margin, 2.0f * margin);
@@ -581,7 +590,7 @@ void Scene::update(int deltaTime)
 			int minTileY = std::max(0, int(doorCheckPos.y) / tileSize);
 			int maxTileY = std::min(mapSize.y - 1, int(doorCheckPos.y + doorCheckSize.y) / tileSize);
 
-			bool touchingDoor = false;
+			bool touching = false;
 			for (int ty = minTileY; ty <= maxTileY; ++ty)
 			{
 				for (int tx = minTileX; tx <= maxTileX; ++tx)
@@ -589,37 +598,37 @@ void Scene::update(int deltaTime)
 					int tile = map->getTile(tx, ty);
 					if (tile == 4 || tile == 24)
 					{
-						touchingDoor = true;
+						touching = true;
 						break;
 					}
 				}
-				if (touchingDoor) break;
+				if (touching) break;
 			}
 
-			// 3. Temporizador de 3 segundos (3000 ms) en contacto continuo
-			if (touchingDoor)
+			bTouchingDoor = touching;
+
+			if (touching)
 			{
 				doorContactTimeMs += deltaTime;
-				if (doorContactTimeMs >= 3000)
+				if (doorContactTimeMs >= 3000 && transitionState == TRANS_NONE)
 				{
-					nextLevel();
-					return;
+					transitionState = TRANS_FADE_IN;
 				}
 			}
 			else
 			{
-				doorContactTimeMs = 0; // Se reinicia si el jugador se aparta
+				if (transitionState == TRANS_NONE) doorContactTimeMs = 0;
 			}
 		}
 		else
 		{
+			bDoorOpened = false;
+			bTouchingDoor = false;
 			doorContactTimeMs = 0;
 		}
 	}
 
-	// REINICIAR EL NIVEL
 	bool stillDying = player->isDying();
-
 	if (wasDying && !stillDying)
 	{
 		if (player->getLives() > 0)
@@ -640,18 +649,15 @@ void Scene::update(int deltaTime)
 
 void Scene::dropBomb()
 {
-	if (player == NULL || map == NULL)
-		return;
+	if (player == NULL || map == NULL) return;
 
 	int activeBombs = 0;
 	for (size_t i = 0; i < bombs.size(); ++i)
 	{
-		if (bombs[i] != NULL && !bombs[i]->isDone())
-			activeBombs++;
+		if (bombs[i] != NULL && !bombs[i]->isDone()) activeBombs++;
 	}
 
-	if (activeBombs >= player->getMaxBombs())
-		return;
+	if (activeBombs >= player->getMaxBombs()) return;
 
 	glm::vec2 playerPos = player->getPosition();
 	int renderSize = 32;
@@ -663,8 +669,7 @@ void Scene::dropBomb()
 
 	for (size_t i = 0; i < bombs.size(); ++i)
 	{
-		if (bombs[i]->getPosition() == bombTilePos && !bombs[i]->isDone())
-			return;
+		if (bombs[i]->getPosition() == bombTilePos && !bombs[i]->isDone()) return;
 	}
 
 	Bomb* newBomb = new Bomb();
@@ -678,8 +683,7 @@ void Scene::dropBomb()
 
 void Scene::updateCamera()
 {
-	if (player == NULL || map == NULL)
-		return;
+	if (player == NULL || map == NULL) return;
 
 	float zoom = 2.0f;
 	float viewWidth = SCREEN_WIDTH / zoom;
@@ -707,8 +711,7 @@ void Scene::updateCamera()
 	cameraPos.x += (targetX - cameraPos.x) * lerpFactor;
 	cameraPos.y += (targetY - cameraPos.y) * lerpFactor;
 
-	projection = glm::ortho(cameraPos.x, cameraPos.x + viewWidth,
-		cameraPos.y + viewHeight, cameraPos.y);
+	projection = glm::ortho(cameraPos.x, cameraPos.x + viewWidth, cameraPos.y + viewHeight, cameraPos.y);
 }
 
 void Scene::render()
@@ -726,41 +729,44 @@ void Scene::render()
 	map->render();
 
 	for (size_t i = 0; i < powerups.size(); ++i)
-	{
-		if (powerups[i] != NULL)
-			powerups[i]->render();
-	}
+		if (powerups[i] != NULL) powerups[i]->render();
 
 	for (size_t i = 0; i < bombs.size(); ++i)
-	{
-		if (bombs[i] != NULL)
-			bombs[i]->render();
-	}
+		if (bombs[i] != NULL) bombs[i]->render();
 
 	for (size_t i = 0; i < enemies.size(); ++i)
-	{
-		if (enemies[i] != NULL && enemies[i]->isAlive())
-			enemies[i]->render();
-	}
+		if (enemies[i] != NULL && enemies[i]->isAlive()) enemies[i]->render();
 
 	for (size_t i = 0; i < enemyAirs.size(); ++i)
-	{
-		if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive())
-			enemyAirs[i]->render();
-	}
+		if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) enemyAirs[i]->render();
 
 	for (size_t i = 0; i < enemyChasers.size(); ++i)
+		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->render();
+
+	if (player != NULL) player->render();
+
+	// MOSTRAR CARTEL EXIT! FIJO EN EL CENTRO DE LA PANTALLA (OVERLAY/HUD) HASTA TOCAR LA PUERTA (BLOQUE 24)
+	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL)
 	{
-		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive())
-			enemyChasers[i]->render();
+		if ((exitBlinkTimerMs / 100) % 2 == 0) // Parpadeo cada 100 ms
+		{
+			float zoom = 2.0f;
+			float viewWidth = SCREEN_WIDTH / zoom;
+			float viewHeight = SCREEN_HEIGHT / zoom;
+
+			// Coordenadas relativas a la camaraPos: siempre permanece fijo en el centro de la pantalla
+			float centerX = cameraPos.x + (viewWidth - 64.0f) / 2.0f;
+			float centerY = cameraPos.y + (viewHeight - 32.0f) / 2.0f;
+
+			exitSprite->setPosition(glm::vec2(centerX, centerY));
+			exitSprite->render();
+		}
 	}
 
-	if (player != NULL)
-		player->render();
-
+	// HUD
+	int remainingEnemies = 0;
 	if (player != NULL)
 	{
-		int remainingEnemies = 0;
 		for (size_t i = 0; i < enemies.size(); ++i)
 			if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
 
@@ -784,6 +790,38 @@ void Scene::render()
 			viewWidth,
 			viewHeight
 		);
+	}
+
+	// Transicion a blanco
+	if (transitionState != TRANS_NONE && fadeAlpha > 0.0f)
+	{
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+		texProgram.use();
+
+		float zoom = 2.0f;
+		float viewWidth = SCREEN_WIDTH / zoom;
+		float viewHeight = SCREEN_HEIGHT / zoom;
+
+		glm::mat4 orthoProj = glm::ortho(cameraPos.x, cameraPos.x + viewWidth, cameraPos.y + viewHeight, cameraPos.y);
+		texProgram.setUniformMatrix4f("projection", orthoProj);
+
+		glm::mat4 overlayModelview = glm::translate(glm::mat4(1.0f), glm::vec3(cameraPos.x, cameraPos.y, 0.0f));
+		overlayModelview = glm::scale(overlayModelview, glm::vec3(viewWidth, viewHeight, 1.0f));
+
+		texProgram.setUniformMatrix4f("modelview", overlayModelview);
+		texProgram.setUniform4f("color", 1.0f, 1.0f, 1.0f, fadeAlpha);
+		texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, whiteTexture);
+
+		glBindVertexArray(quadVAO);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+		glBindVertexArray(0);
+
+		glDisable(GL_BLEND);
 	}
 }
 
@@ -824,33 +862,12 @@ bool Scene::isGameOver() const
 
 int Scene::getPowerUpTypeForTile(int tx, int ty) const
 {
-	// 1. Arbusto Superior Izquierdo (2 -> Índice 1: Fire Up)
-	if (tx == 3 && ty == 1)
-		return 1;
-
-	// 2. Arbusto Superior Centro (Etiqueta 'X' -> Sin PowerUp)
-	if (tx == 9 && ty == 1)
-		return -1;
-
-	// 3. Arbusto Superior Derecho (7 -> Índice 6: Clogs)
-	if (tx == 13 && ty == 1)
-		return 6;
-
-	// 4. Arbusto Centro junto a la puerta (5 -> Índice 4: Heart)
-	if (tx == 8 && ty == 5)
-		return 4;
-
-	// 5. Arbusto Medio Derecho (3 -> Índice 2: Speed Up)
-	if (tx == 14 && ty == 7)
-		return 2;
-
-	// 6. Arbusto Abajo Izquierda [tx: 1, ty: 13] (3 -> Índice 2: Speed Up)
-	if (tx == 1 && ty == 13)
-		return 2;
-
-	// 7. Arbusto Abajo Centro [tx: 10, ty: 13] (1 -> Índice 0: Bomb Up)
-	if (tx == 10 && ty == 13)
-		return 0;
-
+	if (tx == 3 && ty == 1) return 1;
+	if (tx == 9 && ty == 1) return -1;
+	if (tx == 13 && ty == 1) return 6;
+	if (tx == 8 && ty == 5) return 4;
+	if (tx == 14 && ty == 7) return 2;
+	if (tx == 1 && ty == 13) return 2;
+	if (tx == 10 && ty == 13) return 0;
 	return -1;
 }
