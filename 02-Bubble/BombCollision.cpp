@@ -30,7 +30,10 @@ bool bombsCollisionMoveDown(const glm::ivec2& pos, const glm::ivec2& size, int* 
 		glm::ivec2 bsize = b->getSize();
 
 		bool overlapX = pos.x < bpos.x + bsize.x && pos.x + size.x > bpos.x;
-		if (overlapX && (*posY - bpos.y + size.y) <= 4)
+		int playerBottom = *posY + size.y;
+		int diff = playerBottom - bpos.y;
+
+		if (overlapX && diff >= 0 && diff <= 8)
 		{
 			*posY = bpos.y - size.y;
 			return true;

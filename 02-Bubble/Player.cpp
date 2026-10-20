@@ -9,7 +9,7 @@
 #include "SoundManager.h"
 
 #define JUMP_HEIGHT 96
-#define JUMP_ANGLE_STEP 12
+#define JUMP_ANGLE_STEP 6
 #define FALL_STEP 4
 #define BASE_MOVE_STEP 2
 #define INVULNERABLE_MS 1200
@@ -68,13 +68,13 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	bombRequest = false;
 
 	spritesheet.loadFromFile("images/Bomberman.png", TEXTURE_PIXEL_FORMAT_RGBA);
-	spritesheet.setMagFilter(GL_NEAREST);
 	spritesheet.setMinFilter(GL_NEAREST);
+	spritesheet.setMagFilter(GL_NEAREST);
 
-	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(0.25f, 1.0f / 7.0f), &spritesheet, &shaderProgram);
+	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(1.0f / 4.0f, 1.0f / 7.0f), &spritesheet, &shaderProgram);
 	sprite->setNumberAnimations(8);
 
-	float unitX = 0.25f;
+	float unitX = 1.0f / 4.0f;
 	float unitY = 1.0f / 7.0f;
 
 	// STAND_LEFT
@@ -205,11 +205,12 @@ void Player::update(int deltaTime)
 		if (jumpAngle >= 180)
 		{
 			bJumping = false;
-			posPlayer.y = startY;
 			glm::vec2 colPos = glm::vec2(posPlayer.x + offsetX, posPlayer.y);
 			bOnGround = map->collisionMoveDown(colPos, colSize, &posPlayer.y);
 			if (!bOnGround && bombs != NULL)
 				bOnGround = bombsCollisionMoveDown(colPos, colSize, &posPlayer.y, *bombs);
+			if(!bOnGround) 
+				posPlayer.y = startY;
 		}
 		else
 		{
@@ -234,7 +235,7 @@ void Player::update(int deltaTime)
 				posPlayer.y = nextY;
 				glm::vec2 colPos = glm::vec2(posPlayer.x + offsetX, posPlayer.y);
 				bOnGround = map->collisionMoveDown(colPos, colSize, &posPlayer.y);
-				if (!bOnGround && bombs != NULL)
+				if (!bOnGround && bombs != NULL && jumpAngle >= 120)
 					bOnGround = bombsCollisionMoveDown(colPos, colSize, &posPlayer.y, *bombs);
 				if (bOnGround)
 					bJumping = false;

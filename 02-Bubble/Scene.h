@@ -46,6 +46,7 @@ public:
 	void nextLevel();
 	void resetLevel();
 	bool isGameOver() const;
+	bool isTimeOut() const;
 
 private:
 	void initShaders();

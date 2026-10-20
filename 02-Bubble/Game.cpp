@@ -48,9 +48,17 @@ bool Game::update(int deltaTime)
 		break;
 	case STATE_PLAYING:
 		scene.update(deltaTime);
-		if (scene.isGameOver()) {
+		if (scene.isTimeOut()) {
 			state = STATE_GAME_OVER;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
+			gameOver.setType(GAMEOVER_TIMEOUT);
+			SoundManager::instance().playMusic("sounds/gameover.mp3");
+			SoundManager::instance().setVolume(0.25f);
+		}
+		else if (scene.isGameOver()) {
+			state = STATE_GAME_OVER;
+			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
+			gameOver.setType(GAMEOVER_NORMAL);
 			SoundManager::instance().playMusic("sounds/gameover.mp3");
 			SoundManager::instance().setVolume(0.25f);
 		}
@@ -58,7 +66,7 @@ bool Game::update(int deltaTime)
 	case STATE_GAME_OVER:
 		gameOver.update(deltaTime);
 		gameoverTime += deltaTime;
-		if (gameoverTime >= 20000) { // 20 segundos
+		if (gameoverTime >= 15000) { // 15 segundos
 			state = STATE_MENU;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al volver al menú
 			SoundManager::instance().playMusic("sounds/menu.mp3");
@@ -92,7 +100,7 @@ void Game::render()
 		gameOver.render();
 		break;
 	case STATE_INSTRUCTIONS:
-		// TODO: Instructions.render() (ver nota abajo)
+		// TODO: Instructions.render()
 		break;
 	case STATE_CREDITS:
 		// TODO: Credits.render()
@@ -114,6 +122,12 @@ void Game::keyPressed(int key)
 			state = STATE_MENU;
 		return;
 	}
+
+	if (key == GLFW_KEY_1) scene.loadLevel(1);
+	else if (key == GLFW_KEY_2) scene.loadLevel(2);
+	//else if (key == GLFW_KEY_3) scene.loadLevel(3);
+	//else if (key == GLFW_KEY_4) scene.loadLevel(4);
+	//else if (key == GLFW_KEY_5) scene.loadLevel(5);
 
 	if (state == STATE_GAME_OVER)
 	{

@@ -303,6 +303,25 @@ void Scene::update(int deltaTime)
 	}
 	prevX = keyX;
 
+	static bool prevK = false;
+	bool k = Game::instance().getKey('k') || Game::instance().getKey('K');
+	if (k && !prevK)
+	{
+		for (size_t i = 0; i < enemies.size(); i++)
+		{
+			if (enemies[i] != NULL && enemies[i]->isAlive()) enemies[i]->kill();
+		}
+		for (size_t i = 0; i < enemyAirs.size(); i++)
+		{
+			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) enemyAirs[i]->kill();
+		}
+		for (size_t i = 0; i < enemyChasers.size(); i++)
+		{
+			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->kill();
+		}
+	}
+	prevK = k;
+
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
@@ -875,6 +894,11 @@ void Scene::initShaders()
 bool Scene::isGameOver() const
 {
 	return (player->getLives() <= 0 && !player->isDying());
+}
+
+bool Scene::isTimeOut() const
+{
+	return (timeRemainingMs <= 0);
 }
 
 int Scene::getPowerUpTypeForTile(int tx, int ty) const

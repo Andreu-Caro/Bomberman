@@ -6,10 +6,12 @@
 GameOver::GameOver() {
 	bgroundQuad = NULL;
 	titleQuad = NULL;
+	timeUpQuad = NULL;
 	bombermanSprite = NULL;
 	shaderProgram = NULL;
 	animTimer = 0.0f;
 	finishedFalling = false;
+	currentType = GAMEOVER_NORMAL;
 }
 
 GameOver::~GameOver() {
@@ -55,31 +57,59 @@ void GameOver::init(ShaderProgram& shaderProgram_) {
 
 	bombermanSprite->changeAnimation(0);
 	bombermanSprite->setPosition(glm::vec2(float(192), float(200) ));
+
+
+	timeUpTexture.loadFromFile("images/timeup.png", TEXTURE_PIXEL_FORMAT_RGBA);
+	timeUpTexture.setWrapS(GL_CLAMP_TO_EDGE);
+	timeUpTexture.setWrapT(GL_CLAMP_TO_EDGE);
+	timeUpTexture.setMinFilter(GL_NEAREST);
+	timeUpTexture.setMagFilter(GL_NEAREST);
+
+	float quadWidth = 320.0f;
+	float quadHeight = 320.0f;
+	float posX = (SCREEN_WIDTH - quadWidth) / 2.0f;
+	float posY = (SCREEN_HEIGHT - quadHeight) / 2.0f;
+
+	glm::vec2 timeUpGeom[2] = { glm::vec2(posX, posY), glm::vec2(posX + quadWidth, posY + quadHeight) };
+	timeUpQuad = TexturedQuad::createTexturedQuad(timeUpGeom, texCoords, shaderProgram_);
+}
+
+
+void GameOver::setType(GameOverType type) {
+	currentType = type;
+	animTimer = 0.0f;
+	finishedFalling = false;
+	if (bombermanSprite != NULL) {
+		bombermanSprite->changeAnimation(0);
+		bombermanSprite->setPosition(glm::vec2(float(240), -256.0f));
+	}
 }
 
 void GameOver::update(int deltaTime) {
-	if (bombermanSprite != NULL) {
-		if (finishedFalling) {
-			return; 
-		}
+	if (currentType == GAMEOVER_NORMAL) {
+		if (bombermanSprite != NULL) {
+			if (finishedFalling) {
+				return;
+			}
 
-		animTimer += deltaTime;
-		float fallDuration = 1000.0f; 
-		float progress = animTimer / fallDuration;
-		if (progress > 1.0f) progress = 1.0f;
+			animTimer += deltaTime;
+			float fallDuration = 1000.0f;
+			float progress = animTimer / fallDuration;
+			if (progress > 1.0f) progress = 1.0f;
 
-		float startY = -256.0f;
-		float endY = 180.0f;
-		float currentY = startY + (endY - startY) * progress;
+			float startY = -256.0f;
+			float endY = 180.0f;
+			float currentY = startY + (endY - startY) * progress;
 
-		bombermanSprite->setPosition(glm::vec2(float(240), currentY));
+			bombermanSprite->setPosition(glm::vec2(float(240), currentY));
 
-		if (animTimer >= fallDuration) {
-			bombermanSprite->changeAnimation(1);
-			finishedFalling = true;
-		}
-		else {
-			bombermanSprite->update(deltaTime);
+			if (animTimer >= fallDuration) {
+				bombermanSprite->changeAnimation(1);
+				finishedFalling = true;
+			}
+			else {
+				bombermanSprite->update(deltaTime);
+			}
 		}
 	}
 }
@@ -91,9 +121,15 @@ void GameOver::render() {
 	shaderProgram->setUniform4f("color", 1.0f, 1.0f, 1.0f, 1.0f);
 	shaderProgram->setUniform2f("texCoordDispl", 0.f, 0.f);
 
-	if (titleQuad != NULL)
-		titleQuad->render(titleTexture);
+	if (currentType == GAMEOVER_NORMAL) {
+		if (titleQuad != NULL)
+			titleQuad->render(titleTexture);
 
-	if (bombermanSprite != NULL)
-		bombermanSprite->render();
+		if (bombermanSprite != NULL)
+			bombermanSprite->render();
+	}
+	else if (currentType == GAMEOVER_TIMEOUT) {
+		if (timeUpQuad != NULL)
+			timeUpQuad->render(timeUpTexture);
+	}
 }

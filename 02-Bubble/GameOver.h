@@ -7,6 +7,12 @@
 #include "ShaderProgram.h"
 #include "TexturedQuad.h"
 
+enum GameOverType
+{
+	GAMEOVER_NORMAL,
+	GAMEOVER_TIMEOUT
+};
+
 class GameOver
 {
 public:
@@ -14,6 +20,7 @@ public:
 	~GameOver();
 
 	void init(ShaderProgram& shaderProgram_);
+	void setType(GameOverType type);
 	void update(int deltaTime);
 	void render();
 
@@ -21,12 +28,19 @@ private:
 	ShaderProgram* shaderProgram;
 	glm::mat4 projection;
 
+	GameOverType currentType;
+
+	//Gameover
 	TexturedQuad* bgroundQuad;
 	Texture titleTexture;    
-	Texture animTexture;     
-
+	Texture animTexture;    
 	Sprite* bombermanSprite; 
 	TexturedQuad* titleQuad;
+
+	Texture timeUpTexture;
+	TexturedQuad* timeUpQuad;
+
+
 
 	float animTimer;
 	bool finishedFalling;
