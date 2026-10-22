@@ -20,6 +20,7 @@ void Game::init()
 	menu.init(menuProgram);
 	gameOver.init(menuProgram);
 	instructions.init(menuProgram);
+	credits.init(menuProgram);
 	scene.init();
 }
 
@@ -53,14 +54,14 @@ bool Game::update(int deltaTime)
 			state = STATE_GAME_OVER;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
 			gameOver.setType(GAMEOVER_TIMEOUT);
-			SoundManager::instance().playMusic("sounds/timeover.mp3");
+			SoundManager::instance().playSound("sounds/timeover.mp3");
 			SoundManager::instance().setVolume(0.25f);
 		}
 		else if (scene.isGameOver()) {
 			state = STATE_GAME_OVER;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
 			gameOver.setType(GAMEOVER_NORMAL);
-			SoundManager::instance().playMusic("sounds/gameover.mp3");
+			SoundManager::instance().playSound("sounds/gameover.mp3");
 			SoundManager::instance().setVolume(0.25f);
 		}
 		break;
@@ -78,7 +79,7 @@ bool Game::update(int deltaTime)
 		instructions.update(deltaTime);
 		break;
 	case STATE_CREDITS:
-		// pantallas estaticas por ahora, nada que actualizar
+		credits.update(deltaTime);
 		break;
 	}
 
@@ -95,7 +96,7 @@ void Game::render()
 		menu.render();
 		break;
 	case STATE_PLAYING:
-		glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
+		glClearColor(0.0f, 0.3f, 0.15f, 1.0f);		
 		scene.render();
 		break;
 	case STATE_GAME_OVER:
@@ -107,7 +108,8 @@ void Game::render()
 		instructions.render();
 		break;
 	case STATE_CREDITS:
-		// TODO: Credits.render()
+		glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+		credits.render();
 		break;
 	}
 }
@@ -166,6 +168,7 @@ void Game::keyPressed(int key)
 				state = STATE_INSTRUCTIONS;
 				break;
 			case 2: // Creditos
+				credits.reset();
 				state = STATE_CREDITS;
 				break;
 			}
@@ -183,29 +186,37 @@ void Game::keyPressed(int key)
 			int page = instructions.getCurrentPage();
 			int opt = instructions.getSelectedOption();
 
-			if (page == 0) // PÁGINA 1
+			if (page == 0) 
 			{
-				if (opt == 0)      // Back
+				if (opt == 0)      
 					state = STATE_MENU;
-				else if (opt == 1) // Next
+				else if (opt == 1)
 					instructions.nextPage();
 			}
-			else if (page == 1) // PÁGINA 2
+			else if (page == 1) 
 			{
-				if (opt == 0)      // Prev
+				if (opt == 0)     
 					instructions.prevPage();
-				else if (opt == 1) // Back
+				else if (opt == 1) 
 					state = STATE_MENU;
-				else if (opt == 2) // Next
+				else if (opt == 2) 
 					instructions.nextPage();
 			}
-			else if (page == 2) // PÁGINA 3 (ÚLTIMA)
+			else if (page == 2) 
 			{
-				if (opt == 0)      // Prev
+				if (opt == 0)      
 					instructions.prevPage();
-				else if (opt == 1) // Back
+				else if (opt == 1)
 					state = STATE_MENU;
 			}
+		}
+		return;
+	}
+	if (state == STATE_CREDITS)
+	{
+		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
+		{
+			state = STATE_MENU;
 		}
 		return;
 	}
@@ -231,6 +242,11 @@ void Game::mouseRelease(int button)
 bool Game::getKey(int key) const
 {
 	return keys[key];
+}
+
+void Game::goToMenu()
+{
+	state = STATE_MENU;
 }
 
 

@@ -14,6 +14,7 @@
     <ClInclude Include="AnimKeyframes.h" />
     <ClInclude Include="Bomb.h" />
     <ClInclude Include="BombCollision.h" />
+    <ClInclude Include="Credits.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Enemyair.h" />
     <ClInclude Include="Enemychaser.h" />
@@ -37,6 +38,7 @@
   <ItemGroup>
     <ClCompile Include="Bomb.cpp" />
     <ClCompile Include="BombCollision.cpp" />
+    <ClCompile Include="Credits.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Enemyair.cpp" />
     <ClCompile Include="Enemychaser.cpp" />

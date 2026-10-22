@@ -729,7 +729,7 @@ void Scene::update(int deltaTime)
 		{
 			resetLevel();
 			SoundManager::instance().playMusic("sounds/bamboo.mp3");
-			SoundManager::instance().setVolume(0.25f);
+			SoundManager::instance().setVolume(0.1f);
 		}
 		else
 		{
