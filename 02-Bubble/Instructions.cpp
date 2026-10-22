@@ -65,23 +65,23 @@ void Instructions::setPosIndex(int pos) {
 
 	if (currentPage == 0) {
 		if (selectedOption == 0)
-			selectorSprite->setPosition(glm::vec2(float(210), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(250), float(400)));
 		else
-			selectorSprite->setPosition(glm::vec2(float(330), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(400), float(400)));
 	}
 	else if (currentPage == 1) {
 		if (selectedOption == 0)
-			selectorSprite->setPosition(glm::vec2(float(150), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(100), float(400)));
 		else if (selectedOption == 1)
-			selectorSprite->setPosition(glm::vec2(float(240), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(250), float(400)));
 		else
-			selectorSprite->setPosition(glm::vec2(float(330), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(400), float(400)));
 	}
 	else if (currentPage == 2) {
 		if (selectedOption == 0)
-			selectorSprite->setPosition(glm::vec2(float(170), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(100), float(400)));
 		else
-			selectorSprite->setPosition(glm::vec2(float(280), float(440)));
+			selectorSprite->setPosition(glm::vec2(float(250), float(400)));
 	}
 }
 
