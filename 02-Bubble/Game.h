@@ -6,6 +6,7 @@
 #include "Scene.h"
 #include "Menu.h"
 #include "GameOver.h"
+#include "Instructions.h"
 
 
 #define SCREEN_WIDTH 640
@@ -57,6 +58,7 @@ private:
 	Scene scene;
 	Menu menu;
 	ShaderProgram menuProgram;
+	Instructions instructions;
 
 };
 

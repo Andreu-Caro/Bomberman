@@ -19,6 +19,7 @@ void Game::init()
 	initMenuShader();
 	menu.init(menuProgram);
 	gameOver.init(menuProgram);
+	instructions.init(menuProgram);
 	scene.init();
 }
 
@@ -74,6 +75,8 @@ bool Game::update(int deltaTime)
 		}
 		break;
 	case STATE_INSTRUCTIONS:
+		instructions.update(deltaTime);
+		break;
 	case STATE_CREDITS:
 		// pantallas estaticas por ahora, nada que actualizar
 		break;
@@ -100,7 +103,8 @@ void Game::render()
 		gameOver.render();
 		break;
 	case STATE_INSTRUCTIONS:
-		// TODO: Instructions.render()
+		glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+		instructions.render();
 		break;
 	case STATE_CREDITS:
 		// TODO: Credits.render()
@@ -158,6 +162,7 @@ void Game::keyPressed(int key)
 				SoundManager::instance().setVolume(0.1f);
 				break;
 			case 1: // Instrucciones
+				instructions.reset();
 				state = STATE_INSTRUCTIONS;
 				break;
 			case 2: // Creditos
@@ -165,6 +170,44 @@ void Game::keyPressed(int key)
 				break;
 			}
 		}
+		return;
+	}
+	if (state == STATE_INSTRUCTIONS)
+	{
+		if (key == GLFW_KEY_LEFT)
+			instructions.moveLeft();
+		else if (key == GLFW_KEY_RIGHT)
+			instructions.moveRight();
+		else if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
+		{
+			int page = instructions.getCurrentPage();
+			int opt = instructions.getSelectedOption();
+
+			if (page == 0) // PÁGINA 1
+			{
+				if (opt == 0)      // Back
+					state = STATE_MENU;
+				else if (opt == 1) // Next
+					instructions.nextPage();
+			}
+			else if (page == 1) // PÁGINA 2
+			{
+				if (opt == 0)      // Prev
+					instructions.prevPage();
+				else if (opt == 1) // Back
+					state = STATE_MENU;
+				else if (opt == 2) // Next
+					instructions.nextPage();
+			}
+			else if (page == 2) // PÁGINA 3 (ÚLTIMA)
+			{
+				if (opt == 0)      // Prev
+					instructions.prevPage();
+				else if (opt == 1) // Back
+					state = STATE_MENU;
+			}
+		}
+		return;
 	}
 }
 
