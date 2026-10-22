@@ -42,7 +42,7 @@ public:
 	void update(int deltaTime);
 	void render();
 
-	void loadLevel(int levelNum);
+	void loadLevel(int levelNum, bool isDeathReset = false);
 	void nextLevel();
 	void resetLevel();
 	bool isGameOver() const;
@@ -79,7 +79,7 @@ private:
 	bool bDoorOpened;
 	bool bTouchingDoor;
 
-	// Cartel EXIT! fijo en pantalla
+	// Cartel EXIT!
 	Texture exitTexture;
 	Sprite* exitSprite;
 	int exitBlinkTimerMs;
