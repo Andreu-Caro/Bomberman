@@ -125,10 +125,10 @@ void Scene::init()
 
 	hud.init(texProgram);
 	currentLevel = 1;
-	loadLevel(currentLevel);
+	loadLevel(currentLevel, false);
 }
 
-void Scene::loadLevel(int levelNum)
+void Scene::loadLevel(int levelNum, bool isDeathReset)
 {
 	currentLevel = levelNum;
 	doorContactTimeMs = 0;
@@ -136,8 +136,9 @@ void Scene::loadLevel(int levelNum)
 	bTouchingDoor = false;
 	exitBlinkTimerMs = 0;
 
+	// Si venimos de una muerte, guardamos las vidas restantes para restaurarlas tras reiniciar el estado
 	int savedLives = -1;
-	if (player != NULL)
+	if (player != NULL && isDeathReset)
 	{
 		savedLives = player->getLives();
 	}
@@ -159,21 +160,37 @@ void Scene::loadLevel(int levelNum)
 	std::string levelFile = "levels/level0" + std::to_string(currentLevel) + ".txt";
 	map = TileMap::createTileMap(levelFile.c_str(), glm::vec2(SCREEN_X, SCREEN_Y), texProgram);
 
-	if (player == NULL)
-		player = new Player();
+	int tileSize = map->getTileSize();
 
-	player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
-	player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * map->getTileSize(), INIT_PLAYER_Y_TILES * map->getTileSize()));
+	if (player == NULL)
+	{
+		player = new Player();
+		player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
+	}
+	else if (isDeathReset)
+	{
+		// Si murió, reiniciamos todas las mejoras llamando a init(), pero mantenemos las vidas restantes
+		player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
+		if (savedLives != -1)
+		{
+			player->setLives(savedLives);
+		}
+	}
+
+	// ASIGNAR POSICIÓN DE SPAWN SEGÚN EL NIVEL
+	if (currentLevel == 1)
+	{
+		player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * tileSize, INIT_PLAYER_Y_TILES * tileSize));
+	}
+	else if (currentLevel == 2)
+	{
+		player->setPosition(glm::vec2(4 * tileSize, 29 * tileSize));
+	}
+
 	player->setTileMap(map);
 	player->setBombs(&bombs);
 
-	if (savedLives != -1)
-	{
-		player->setLives(savedLives);
-	}
-
-	int tileSize = map->getTileSize();
-
+	// CARGA DE ENEMIGOS SEGÚN NIVEL
 	if (currentLevel == 1)
 	{
 		Enemy* enemy1 = new Enemy();
@@ -207,17 +224,40 @@ void Scene::loadLevel(int levelNum)
 	}
 	else if (currentLevel == 2)
 	{
-		Enemy* enemy1 = new Enemy();
-		enemy1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(3 * tileSize, 5 * tileSize), texProgram);
-		enemy1->setTileMap(map);
-		enemy1->setCheckLedges(true);
-		enemies.push_back(enemy1);
+		// 1. Enemigo inferior izquierdo (cerca de B)
+		Enemy* e1 = new Enemy();
+		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(3 * tileSize, 26 * tileSize), texProgram);
+		e1->setTileMap(map);
+		e1->setCheckLedges(true); // Se activa el chequeo de bordes para que NO caiga al vacío
+		enemies.push_back(e1);
 
-		EnemyChaser* enemyChaser = new EnemyChaser();
-		enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(10 * tileSize, 15 * tileSize), texProgram);
-		enemyChaser->setTileMap(map);
-		enemyChaser->setBombs(&bombs);
-		enemyChasers.push_back(enemyChaser);
+		// 2. Enemigo inferior derecho (base de la estructura derecha)
+		Enemy* e2 = new Enemy();
+		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(13 * tileSize, 25 * tileSize), texProgram);
+		e2->setTileMap(map);
+		e2->setCheckLedges(false);
+		enemies.push_back(e2);
+
+		// 3. Enemigo colgado / patrullando la plataforma central rosa
+		Enemy* e3 = new Enemy();
+		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(7 * tileSize, 13 * tileSize), texProgram);
+		e3->setTileMap(map);
+		e3->setCheckLedges(true);
+		enemies.push_back(e3);
+
+		// 4. Enemigo en el pasillo superior intermedio
+		Enemy* e4 = new Enemy();
+		e4->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 4 * tileSize), texProgram);
+		e4->setTileMap(map);
+		e4->setCheckLedges(true);
+		enemies.push_back(e4);
+
+		// 5. Enemigo en la zona superior
+		Enemy* e5 = new Enemy();
+		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
+		e5->setTileMap(map);
+		e5->setCheckLedges(true);
+		enemies.push_back(e5);
 	}
 
 	currentTime = 0.0f;
@@ -235,13 +275,13 @@ void Scene::nextLevel()
 	}
 	else
 	{
-		loadLevel(currentLevel);
+		loadLevel(currentLevel, false); // Mantiene las mejoras al avanzar de nivel
 	}
 }
 
 void Scene::resetLevel()
 {
-	loadLevel(currentLevel);
+	loadLevel(currentLevel, true); // Reinicia las mejoras al morir
 }
 
 void Scene::update(int deltaTime)
@@ -303,6 +343,7 @@ void Scene::update(int deltaTime)
 	}
 	prevX = keyX;
 
+	// Tecla K para eliminar enemigos rápidamente
 	static bool prevK = false;
 	bool k = Game::instance().getKey('k') || Game::instance().getKey('K');
 	if (k && !prevK)
@@ -325,7 +366,7 @@ void Scene::update(int deltaTime)
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
-	// Cascada
+	// Cascada / Pilares
 	for (size_t i = 0; i < activePillarDestructions.size(); )
 	{
 		PillarDestruction& pd = activePillarDestructions[i];
@@ -353,7 +394,7 @@ void Scene::update(int deltaTime)
 		++i;
 	}
 
-	// Enemigos
+	// Actualizar Enemigos
 	for (size_t i = 0; i < enemies.size(); ++i)
 		if (enemies[i] != NULL && enemies[i]->isAlive()) enemies[i]->update(deltaTime);
 
@@ -363,7 +404,7 @@ void Scene::update(int deltaTime)
 	for (size_t i = 0; i < enemyChasers.size(); ++i)
 		if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->update(deltaTime, player->getCollisionPos());
 
-	// Bombas
+	// Actualizar Bombas
 	for (size_t i = 0; i < bombs.size(); )
 	{
 		bombs[i]->update(deltaTime);
@@ -380,7 +421,7 @@ void Scene::update(int deltaTime)
 
 	if (!player->isDying())
 	{
-		// Colisiones jugador vs enemigos
+		// Colisiones Jugador vs Enemigos
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
 			if (enemies[i] != NULL && enemies[i]->isAlive() && !enemies[i]->isDying())
@@ -569,7 +610,7 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// PowerUps
+		// Recoger PowerUps
 		for (size_t i = 0; i < powerups.size(); )
 		{
 			if (checkAABBCollision(playerPos, playerSize, powerups[i]->getPosition(), powerups[i]->getSize()))
@@ -781,16 +822,15 @@ void Scene::render()
 
 	if (player != NULL) player->render();
 
-	// MOSTRAR CARTEL EXIT! FIJO EN EL CENTRO DE LA PANTALLA (OVERLAY/HUD) HASTA TOCAR LA PUERTA (BLOQUE 24)
+	// MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA (BLOQUE 24)
 	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL)
 	{
-		if ((exitBlinkTimerMs / 100) % 2 == 0) // Parpadeo cada 100 ms
+		if ((exitBlinkTimerMs / 100) % 2 == 0) // Parpadeo constante a 100 ms
 		{
 			float zoom = 2.0f;
 			float viewWidth = SCREEN_WIDTH / zoom;
 			float viewHeight = SCREEN_HEIGHT / zoom;
 
-			// Coordenadas relativas a la camaraPos: siempre permanece fijo en el centro de la pantalla
 			float centerX = cameraPos.x + (viewWidth - 64.0f) / 2.0f;
 			float centerY = cameraPos.y + (viewHeight - 32.0f) / 2.0f;
 
@@ -901,14 +941,30 @@ bool Scene::isTimeOut() const
 	return (timeRemainingMs <= 0);
 }
 
+// ASIGNACIÓN DE POWERUPS SEGÚN NIVEL Y TILE
 int Scene::getPowerUpTypeForTile(int tx, int ty) const
 {
-	if (tx == 3 && ty == 1) return 1;
-	if (tx == 9 && ty == 1) return -1;
-	if (tx == 13 && ty == 1) return 6;
-	if (tx == 8 && ty == 5) return 4;
-	if (tx == 14 && ty == 7) return 2;
-	if (tx == 1 && ty == 13) return 2;
-	if (tx == 10 && ty == 13) return 0;
+	if (currentLevel == 1)
+	{
+		if (tx == 3 && ty == 1) return 1;
+		if (tx == 9 && ty == 1) return -1;
+		if (tx == 13 && ty == 1) return 6;
+		if (tx == 8 && ty == 5) return 4;
+		if (tx == 14 && ty == 7) return 2;
+		if (tx == 1 && ty == 13) return 2;
+		if (tx == 10 && ty == 13) return 0;
+	}
+	else if (currentLevel == 2)
+	{
+		if (tx == 5 && ty == 24) return 0;   // Arbusto '0' (Bomba)
+		if (tx == 8 && ty == 27) return 2;   // Arbusto '2' (Velocidad)
+		if (tx == 11 && ty == 27) return -1; // Arbusto 'X' (Sin powerup)
+		if (tx == 1 && ty == 17) return 0;   // Arbusto '0' (Bomba)
+		if (tx == 2 && ty == 14) return -1;  // Arbusto 'X' (Sin powerup)
+		if (tx == 11 && ty == 13) return 3;  // Arbusto '3' (Penetración)
+		if (tx == 8 && ty == 5) return 8;    // Arbusto '8' (Vida / Reloj)
+		if (tx == 13 && ty == 3) return -1;  // Arbusto 'X' (Sin powerup)
+	}
+
 	return -1;
 }
