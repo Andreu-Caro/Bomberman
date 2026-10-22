@@ -229,8 +229,10 @@ bool TileMap::collisionMoveUp(const glm::ivec2& pos, const glm::ivec2& size) con
 
 bool TileMap::isSolidTile(int tile) const
 {
-	if (tile == 0 || tile == 10 || tile == 24)
-		return false;
+	if (tile == 0 || tile == 10 || tile == 24 || (tile >= 25 && tile <= 30))
+	{
+		return false; 
+	}
 
 	return true;
 }

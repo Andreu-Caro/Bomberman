@@ -90,6 +90,9 @@ private:
 	GLuint whiteTexture;
 	GLuint quadVAO;
 	GLuint quadVBO;
+
+	Texture platformTexture;
+	Sprite* platformSprite;
 };
 
 #endif // _SCENE_INCLUDE

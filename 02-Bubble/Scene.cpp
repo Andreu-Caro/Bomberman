@@ -41,6 +41,8 @@ Scene::Scene()
 
 	exitSprite = NULL;
 	exitBlinkTimerMs = 0;
+
+	platformSprite = NULL;
 }
 
 Scene::~Scene()
@@ -70,6 +72,7 @@ Scene::~Scene()
 	if (whiteTexture != 0) glDeleteTextures(1, &whiteTexture);
 	if (quadVAO != 0) glDeleteVertexArrays(1, &quadVAO);
 	if (quadVBO != 0) glDeleteBuffers(1, &quadVBO);
+	if (platformSprite != NULL) delete platformSprite;
 }
 
 void Scene::init()
@@ -98,6 +101,15 @@ void Scene::init()
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, whitePixel);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+	platformTexture.loadFromFile("images/platform.png", TEXTURE_PIXEL_FORMAT_RGBA);
+	platformTexture.setMagFilter(GL_NEAREST);
+	platformTexture.setMinFilter(GL_NEAREST);
+
+	platformSprite = Sprite::createSprite(glm::ivec2(64, 16), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
+	platformSprite->setNumberAnimations(1);
+	platformSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
+	platformSprite->changeAnimation(0);
 
 	float quadVertices[] = {
 		0.0f, 0.0f, 0.0f, 0.0f,
@@ -258,6 +270,11 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e5->setTileMap(map);
 		e5->setCheckLedges(true);
 		enemies.push_back(e5);
+	}
+
+	if (currentLevel == 2 && platformSprite != NULL)
+	{
+		platformSprite->setPosition(glm::vec2(6 * tileSize, 15 * tileSize));
 	}
 
 	currentTime = 0.0f;
@@ -803,8 +820,16 @@ void Scene::render()
 	texProgram.setUniformMatrix4f("modelview", modelview);
 	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
 
+	// 1. Mapa de baldosas
 	map->render();
 
+	// 2. Plataforma rosa en Nivel 2
+	if (currentLevel == 2 && platformSprite != NULL)
+	{
+		platformSprite->render();
+	}
+
+	// 3. Powerups, bombas, enemigos y jugador
 	for (size_t i = 0; i < powerups.size(); ++i)
 		if (powerups[i] != NULL) powerups[i]->render();
 
