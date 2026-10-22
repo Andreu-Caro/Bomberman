@@ -7,6 +7,7 @@
 #include "Menu.h"
 #include "GameOver.h"
 #include "Instructions.h"
+#include "Credits.h"
 
 
 #define SCREEN_WIDTH 640
@@ -34,7 +35,7 @@ public:
 	void init();
 	bool update(int deltaTime);
 	void render();
-	void goToMenu() { state = STATE_MENU; }
+	void goToMenu();
 	void goToDead() { state = STATE_GAME_OVER; gameoverTime = 0.0f; }
 	
 	// Input callback methods
@@ -59,6 +60,7 @@ private:
 	Menu menu;
 	ShaderProgram menuProgram;
 	Instructions instructions;
+	Credits credits;
 
 };
 
