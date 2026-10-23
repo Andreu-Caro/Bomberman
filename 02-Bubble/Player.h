@@ -55,6 +55,9 @@ public:
 	glm::vec2 getCollisionPos() const { return glm::vec2(posPlayer.x + 6.0f, posPlayer.y); }
 	glm::vec2 getCollisionSize() const { return glm::vec2(20.0f, 32.0f); }
 
+	void setGodMode(bool god) { godMode = god; }
+	bool isGodMode() const { return godMode; }
+
 private:
 	bool bJumping;
 	bool collisionWithBomb(const glm::vec2& position);

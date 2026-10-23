@@ -334,7 +334,9 @@ void Scene::update(int deltaTime)
 		if (timeRemainingMs < 0) timeRemainingMs = 0;
 	}
 
-	// Soltar bomba
+	// CONTROLES Y ATAJOS DE TECLADO
+
+	// Soltar bomba ('Z')
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
 		if (!bDropBombPressed)
@@ -348,7 +350,7 @@ void Scene::update(int deltaTime)
 		bDropBombPressed = false;
 	}
 
-	// Control remoto
+	// Control remoto ('X')
 	static bool prevX = false;
 	bool keyX = Game::instance().getKey('x') || Game::instance().getKey('X');
 	if (keyX && !prevX && player->hasRemoteControl())
@@ -360,7 +362,7 @@ void Scene::update(int deltaTime)
 	}
 	prevX = keyX;
 
-	// Tecla K para eliminar enemigos rápidamente
+	// Tecla K: Eliminar enemigos y abrir salida
 	static bool prevK = false;
 	bool k = Game::instance().getKey('k') || Game::instance().getKey('K');
 	if (k && !prevK)
@@ -379,6 +381,32 @@ void Scene::update(int deltaTime)
 		}
 	}
 	prevK = k;
+
+	// Tecla G: Modo Dios / Invulnerable
+	static bool prevG = false;
+	bool g = Game::instance().getKey('g') || Game::instance().getKey('G');
+	if (g && !prevG && player != NULL)
+	{
+		player->setGodMode(!player->isGodMode());
+	}
+	prevG = g;
+
+	// Teclas '1' a '5': Carga automática de nivel
+	static bool prevNumKeys[5] = { false, false, false, false, false };
+	for (int i = 0; i < 5; ++i)
+	{
+		char keyChar = '1' + i;
+		bool keyState = Game::instance().getKey(keyChar);
+
+		if (keyState && !prevNumKeys[i])
+		{
+			int targetLevel = i + 1;
+			loadLevel(targetLevel, false);
+		}
+		prevNumKeys[i] = keyState;
+	}
+
+	// ACTUALIZACIÓN DE ENTIDADES
 
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
@@ -432,6 +460,8 @@ void Scene::update(int deltaTime)
 		}
 		else ++i;
 	}
+
+	// COLISIONES Y EXPLOSIONES
 
 	glm::vec2 playerPos = player->getCollisionPos();
 	glm::vec2 playerSize = player->getCollisionSize();
