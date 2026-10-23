@@ -23,13 +23,14 @@ public:
 	void setBombs(std::vector<Bomb*>* bombs);
 	glm::vec2 getPosition() const { return posPlayer; }
 
-
 	// Consumir solicitud de bomba
 	bool consumeBombRequest();
 
+	void setGodMode(bool god) { godMode = god; }
 	void toggleGodMode() { godMode = !godMode; }
 	bool isGodMode() const { return godMode; }
 
+	// --- ESTADO Y VIDAS ---
 	void hit(); // Golpe por enemigo o explosión
 	bool isDying() const { return dyingMs > 0; }
 	int getInvulnerableMs() const { return invulnerableMs; }
@@ -45,24 +46,22 @@ public:
 	int getBlastRadius() const { return blastRadius; }
 	int getMaxBombs() const { return maxBombs; }
 	int getHeartCount() const { return bHasHeart ? 1 : 0; }
-
 	bool hasHeart() const { return bHasHeart; }
-
 	bool hasRemoteControl() const { return bRemoteControl; }
 	bool hasPenetrate() const { return bPenetrate; }
 	bool isInvincible() const { return bInvincible || godMode; }
 
+	// --- COLISIONES ---
 	glm::vec2 getCollisionPos() const { return glm::vec2(posPlayer.x + 6.0f, posPlayer.y); }
 	glm::vec2 getCollisionSize() const { return glm::vec2(20.0f, 32.0f); }
 
-	void setGodMode(bool god) { godMode = god; }
-	bool isGodMode() const { return godMode; }
-
 private:
-	bool bJumping;
 	bool collisionWithBomb(const glm::vec2& position);
+
 	glm::ivec2 tileMapDispl, posPlayer;
+	bool bJumping;
 	int jumpAngle, startY;
+
 	Texture spritesheet;
 	Sprite* sprite;
 	TileMap* map;
@@ -88,7 +87,6 @@ private:
 	bool bRemoteControl = false;
 	bool bPenetrate = false;
 	int itemCount = 2;
-
 };
 
 #endif // _PLAYER_INCLUDE

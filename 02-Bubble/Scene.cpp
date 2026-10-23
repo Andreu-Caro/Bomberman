@@ -106,7 +106,7 @@ void Scene::init()
 	platformTexture.setMagFilter(GL_NEAREST);
 	platformTexture.setMinFilter(GL_NEAREST);
 
-	platformSprite = Sprite::createSprite(glm::ivec2(64, 16), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
+	platformSprite = Sprite::createSprite(glm::ivec2(32, 16), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
 	platformSprite->setNumberAnimations(1);
 	platformSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 	platformSprite->changeAnimation(0);
@@ -274,7 +274,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 
 	if (currentLevel == 2 && platformSprite != NULL)
 	{
-		platformSprite->setPosition(glm::vec2(6 * tileSize, 15 * tileSize));
+		platformSprite->setPosition(glm::vec2(6 * tileSize, 14 * tileSize));
 	}
 
 	currentTime = 0.0f;

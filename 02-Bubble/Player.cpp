@@ -37,6 +37,7 @@ Player::Player()
 	bRemoteControl = false;
 	bPenetrate = false;
 	stepTimer = 0;
+	godMode = false;
 }
 
 Player::~Player()
@@ -132,7 +133,6 @@ bool Player::collisionWithBomb(const glm::vec2& position)
 	if (bombs == NULL)
 		return false;
 
-	// Ancho reducido a 20px, altura intacta a 32px
 	glm::vec2 playerSize(20.f, 32.f);
 	glm::vec2 playerPos = position + glm::vec2(6.f, 0.f);
 	glm::vec2 currentPos = glm::vec2(posPlayer) + glm::vec2(6.f, 0.f);
@@ -192,7 +192,6 @@ void Player::update(int deltaTime)
 		}
 	}
 
-	// DEFINICIÓN DE LA CAJA REDUCIDA (20x32, desfase solo en X)
 	glm::ivec2 colSize(20, 32);
 	float offsetX = 6.0f;
 
@@ -210,7 +209,7 @@ void Player::update(int deltaTime)
 			bOnGround = map->collisionMoveDown(colPos, colSize, &posPlayer.y);
 			if (!bOnGround && bombs != NULL)
 				bOnGround = bombsCollisionMoveDown(colPos, colSize, &posPlayer.y, *bombs);
-			if(!bOnGround) 
+			if (!bOnGround)
 				posPlayer.y = startY;
 		}
 		else
@@ -302,7 +301,7 @@ void Player::update(int deltaTime)
 	if (isWalking)
 	{
 		stepTimer += deltaTime;
-		if (stepTimer >= 300) // Cada 300 milisegundos suena un paso (puedes ajustar este número si quieres que sea más rápido o lento)
+		if (stepTimer >= 300)
 		{
 			SoundManager::instance().playSound("sounds/step_horizontal.wav");
 			stepTimer = 0;
@@ -310,7 +309,7 @@ void Player::update(int deltaTime)
 	}
 	else
 	{
-		stepTimer = 0; // Si paras de caminar, se reinicia el contador de inmediato
+		stepTimer = 0;
 	}
 
 	// ANIMACIONES Y TECLAS
@@ -345,8 +344,8 @@ void Player::update(int deltaTime)
 		}
 		else if (Game::instance().getKey(GLFW_KEY_RIGHT))
 		{
-			if (sprite->animation() != MOVE_RIGHT) 
-				sprite->changeAnimation(MOVE_RIGHT);		
+			if (sprite->animation() != MOVE_RIGHT)
+				sprite->changeAnimation(MOVE_RIGHT);
 		}
 		else
 		{
@@ -362,10 +361,7 @@ void Player::update(int deltaTime)
 		bombRequest = true;
 	prevSpace = space;
 
-	bool g = Game::instance().getKey(GLFW_KEY_G);
-	if (g && !prevG)
-		toggleGodMode();
-	prevG = g;
+	// NOTA: La tecla 'G' se gestiona en Scene::update para evitar doble conmutación.
 
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
 }
@@ -385,7 +381,6 @@ void Player::hit()
 	if (godMode || bInvincible || invulnerableMs > 0 || dyingMs > 0)
 		return;
 
-	// Si tiene el escudo del Corazón (Power-Up 4), lo consume y otorga inmunidad
 	if (bHasHeart)
 	{
 		bHasHeart = false;
@@ -409,16 +404,17 @@ void Player::hit()
 
 void Player::render()
 {
-
-	if (bInvincible)
+	// Parpadeo cuando está en Modo Dios, Invencible o tras sufrir un golpe
+	if (bInvincible || invulnerableMs > 0)
 	{
-		if ((invincibilityMs / 50) % 2 == 0)
-		{
-			return; 
-		}
+			if ((invincibilityMs / 50) % 2 == 0)
+			{
+				return;
+			}
 	}
 
-	sprite->render();
+	if (sprite != NULL)
+		sprite->render();
 }
 
 void Player::setTileMap(TileMap* tileMap)
@@ -451,7 +447,7 @@ void Player::applyPowerUp(int type)
 
 	case POWERUP_INVINCIBILITY: // 3
 		bInvincible = true;
-		invincibilityMs = 18000; // 28 segundos de invencibilidad
+		invincibilityMs = 18000;
 		break;
 
 	case POWERUP_HEART: // 4
@@ -465,7 +461,6 @@ void Player::applyPowerUp(int type)
 	case POWERUP_REMOTE_CONTROL: // 9
 		bRemoteControl = true;
 		break;
-
 
 	case POWERUP_PENETRATE: // 10
 		bPenetrate = true;
