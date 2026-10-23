@@ -369,15 +369,24 @@ void Scene::update(int deltaTime)
 	{
 		for (size_t i = 0; i < enemies.size(); i++)
 		{
-			if (enemies[i] != NULL && enemies[i]->isAlive()) enemies[i]->kill();
+			if (enemies[i] != NULL && enemies[i]->isAlive()) {
+				enemies[i]->kill();
+				SoundManager::instance().playSound("sounds/enemy_death.wav");
+			}
 		}
 		for (size_t i = 0; i < enemyAirs.size(); i++)
 		{
-			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) enemyAirs[i]->kill();
+			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) {
+				enemyAirs[i]->kill();
+				SoundManager::instance().playSound("sounds/enemy_death.wav");
+			}
 		}
 		for (size_t i = 0; i < enemyChasers.size(); i++)
 		{
-			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->kill();
+			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) {
+				enemyChasers[i]->kill();
+				SoundManager::instance().playSound("sounds/enemy_death.wav");
+			}
 		}
 	}
 	prevK = k;
@@ -601,6 +610,7 @@ void Scene::update(int deltaTime)
 				}
 
 				// Dano a enemigos
+				bool enemyKilled = false;
 				for (size_t j = 0; j < enemies.size(); ++j)
 				{
 					if (enemies[j] != NULL && enemies[j]->isAlive() && !enemies[j]->isDying())
@@ -608,14 +618,16 @@ void Scene::update(int deltaTime)
 						glm::vec2 ePos = enemies[j]->getPosition();
 						glm::vec2 eSize = enemies[j]->getSize();
 
-						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemies[j]->kill();
+						bool killedThisOne = false;
+						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) killedThisOne = true;
 						for (int r = 1; r <= blastRadius; ++r)
 						{
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) enemies[j]->kill();
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) killedThisOne = true;
 						}
+						if (killedThisOne) { enemies[j]->kill(); enemyKilled = true; }
 					}
 				}
 
@@ -626,14 +638,16 @@ void Scene::update(int deltaTime)
 						glm::vec2 ePos = enemyAirs[j]->getPosition();
 						glm::vec2 eSize = enemyAirs[j]->getSize();
 
-						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
+						bool killedThisOne = false;
+						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) killedThisOne = true;
 						for (int r = 1; r <= blastRadius; ++r)
 						{
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) enemyAirs[j]->kill();
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) killedThisOne = true;
 						}
+						if (killedThisOne) { enemyAirs[j]->kill(); enemyKilled = true; }
 					}
 				}
 
@@ -644,16 +658,20 @@ void Scene::update(int deltaTime)
 						glm::vec2 ePos = enemyChasers[j]->getPosition();
 						glm::vec2 eSize = enemyChasers[j]->getSize();
 
-						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
+						bool killedThisOne = false;
+						if (checkAABBCollision(ePos, eSize, bombPos, glm::vec2(tileSize, tileSize))) killedThisOne = true;
 						for (int r = 1; r <= blastRadius; ++r)
 						{
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
-							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) enemyChasers[j]->kill();
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(-r * tileSize, 0), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(r * tileSize, 0), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, -r * tileSize), glm::vec2(tileSize, tileSize))) killedThisOne = true;
+							if (checkAABBCollision(ePos, eSize, bombPos + glm::vec2(0, r * tileSize), glm::vec2(tileSize, tileSize))) killedThisOne = true;
 						}
+						if (killedThisOne) { enemyChasers[j]->kill(); enemyKilled = true; }
 					}
 				}
+				if (enemyKilled) SoundManager::instance().playSound("sounds/enemy_death.wav");
+				
 			}
 		}
 
