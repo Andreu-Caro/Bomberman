@@ -409,6 +409,15 @@ void Player::hit()
 
 void Player::render()
 {
+
+	if (bInvincible)
+	{
+		if ((invincibilityMs / 50) % 2 == 0)
+		{
+			return; 
+		}
+	}
+
 	sprite->render();
 }
 
@@ -442,7 +451,7 @@ void Player::applyPowerUp(int type)
 
 	case POWERUP_INVINCIBILITY: // 3
 		bInvincible = true;
-		invincibilityMs = 28000; // 28 segundos de invencibilidad
+		invincibilityMs = 18000; // 28 segundos de invencibilidad
 		break;
 
 	case POWERUP_HEART: // 4

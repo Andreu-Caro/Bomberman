@@ -85,6 +85,7 @@ private:
 	bool bRemoteControl = false;
 	bool bPenetrate = false;
 	int itemCount = 2;
+
 };
 
 #endif // _PLAYER_INCLUDE
