@@ -99,6 +99,7 @@ void Bomb::explode()
 	{
 		state = BOMB_EXPLODING;
 		timerMs = 0;
+		SoundManager::instance().playSound("sounds/bomb_explosion.wav");
 	}
 }
 

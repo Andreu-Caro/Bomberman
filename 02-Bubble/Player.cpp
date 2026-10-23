@@ -36,6 +36,7 @@ Player::Player()
 	invincibilityMs = 0;
 	bRemoteControl = false;
 	bPenetrate = false;
+	stepTimer = 0;
 }
 
 Player::~Player()
@@ -258,12 +259,14 @@ void Player::update(int deltaTime)
 				bOnGround = false;
 				jumpAngle = 0;
 				startY = posPlayer.y;
+				SoundManager::instance().playSound("sounds/step_vertical.wav");
 			}
 		}
 	}
 
 	// MOVIMIENTO HORIZONTAL
 	int moveStep = int(speed * BASE_MOVE_STEP);
+	bool isWalking = false;
 
 	if (Game::instance().getKey(GLFW_KEY_LEFT))
 	{
@@ -277,6 +280,7 @@ void Player::update(int deltaTime)
 		if (!hitWall && !hitBomb)
 		{
 			posPlayer.x -= moveStep;
+			if (bOnGround) isWalking = true;
 		}
 	}
 	else if (Game::instance().getKey(GLFW_KEY_RIGHT))
@@ -291,7 +295,22 @@ void Player::update(int deltaTime)
 		if (!hitWall && !hitBomb)
 		{
 			posPlayer.x += moveStep;
+			if (bOnGround) isWalking = true;
 		}
+	}
+
+	if (isWalking)
+	{
+		stepTimer += deltaTime;
+		if (stepTimer >= 300) // Cada 300 milisegundos suena un paso (puedes ajustar este número si quieres que sea más rápido o lento)
+		{
+			SoundManager::instance().playSound("sounds/step_horizontal.wav");
+			stepTimer = 0;
+		}
+	}
+	else
+	{
+		stepTimer = 0; // Si paras de caminar, se reinicia el contador de inmediato
 	}
 
 	// ANIMACIONES Y TECLAS
@@ -326,8 +345,8 @@ void Player::update(int deltaTime)
 		}
 		else if (Game::instance().getKey(GLFW_KEY_RIGHT))
 		{
-			if (sprite->animation() != MOVE_RIGHT)
-				sprite->changeAnimation(MOVE_RIGHT);
+			if (sprite->animation() != MOVE_RIGHT) 
+				sprite->changeAnimation(MOVE_RIGHT);		
 		}
 		else
 		{

@@ -636,6 +636,7 @@ void Scene::update(int deltaTime)
 				if (type == POWERUP_CLOCK) timeRemainingMs += 60000;
 				else player->applyPowerUp(type);
 
+				SoundManager::instance().playSound("sounds/powerup.wav");
 				delete powerups[i];
 				powerups.erase(powerups.begin() + i);
 			}
@@ -773,6 +774,7 @@ void Scene::dropBomb()
 	newBomb->setRemoteControl(player->hasRemoteControl());
 
 	bombs.push_back(newBomb);
+	SoundManager::instance().playSound("sounds/bomb_lay.wav");
 }
 
 void Scene::updateCamera()

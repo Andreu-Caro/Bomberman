@@ -4,6 +4,7 @@
 #include <glm/glm.hpp>
 #include "Sprite.h"
 #include "ShaderProgram.h"
+#include "SoundManager.h"
 
 enum BombState { BOMB_TICKING, BOMB_EXPLODING, BOMB_DONE };
 

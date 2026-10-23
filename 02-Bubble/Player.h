@@ -70,6 +70,7 @@ private:
 	int lives = 2;
 	int invulnerableMs; // ms de invulnerabilidad tras el último golpe
 	int dyingMs;        // ms de parpadeo/muerte
+	int stepTimer;
 
 	bool prevSpace, prevG;
 	bool bombRequest;
