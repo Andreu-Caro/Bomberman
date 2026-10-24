@@ -24,6 +24,7 @@
     <ClCompile Include="Instructions.cpp" />
     <ClCompile Include="Credits.cpp" />
     <ClCompile Include="Boss.cpp" />
+    <ClCompile Include="Projectile.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AnimKeyframes.h" />
@@ -50,5 +51,6 @@
     <ClInclude Include="Instructions.h" />
     <ClInclude Include="Credits.h" />
     <ClInclude Include="Boss.h" />
+    <ClInclude Include="Projectile.h" />
   </ItemGroup>
 </Project>

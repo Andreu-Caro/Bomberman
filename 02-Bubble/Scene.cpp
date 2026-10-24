@@ -284,6 +284,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	else if (currentLevel == 5) {
 		boss = new Boss();
 		boss->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::vec2(8 * tileSize, 4 * tileSize), texProgram);
+		boss->setTileMap(map);
 		SoundManager::instance().stopMusic();
 		SoundManager::instance().playMusic("sounds/boss.mp3");
 		SoundManager::instance().setVolume(0.1f);
@@ -421,6 +422,11 @@ void Scene::update(int deltaTime)
 				SoundManager::instance().playSound("sounds/enemy_death.wav");
 			}
 		}
+		if(boss && boss->isAlive())
+		{
+			boss->kill();
+			SoundManager::instance().playSound("sounds/enemy_death.wav");
+		}
 	}
 	prevK = k;
 
@@ -525,6 +531,11 @@ void Scene::update(int deltaTime)
 			{
 				if (checkAABBCollision(playerPos, playerSize, enemyAirs[i]->getPosition(), enemyAirs[i]->getSize())) player->hit();
 			}
+		}
+
+		if (currentLevel == 5 && boss != NULL && boss->isAlive())
+		{
+			if (checkAABBCollision(playerPos, playerSize, boss->getPosition(), boss->getSize())) player->hit();
 		}
 
 		for (size_t i = 0; i < enemyChasers.size(); ++i)
@@ -724,16 +735,23 @@ void Scene::update(int deltaTime)
 
 		// Puerta y cambio de nivel
 		int remainingEnemies = 0;
-		for (size_t i = 0; i < enemies.size(); ++i)
-			if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
+		if (currentLevel != 5) {
+			for (size_t i = 0; i < enemies.size(); ++i)
+				if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
 
-		for (size_t i = 0; i < enemyAirs.size(); ++i)
-			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) remainingEnemies++;
+			for (size_t i = 0; i < enemyAirs.size(); ++i)
+				if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) remainingEnemies++;
 
-		for (size_t i = 0; i < enemyChasers.size(); ++i)
-			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) remainingEnemies++;
+			for (size_t i = 0; i < enemyChasers.size(); ++i)
+				if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) remainingEnemies++;
+		}
 
-		if (remainingEnemies == 0)
+		if (currentLevel == 5 && boss != NULL) {
+			if (boss->isAlive()) remainingEnemies = 1;
+			else remainingEnemies = 0;
+		}
+
+		if (remainingEnemies == 0 && currentLevel != 5)
 		{
 			glm::ivec2 mapSize = map->getMapSize();
 			int tileSize = map->getTileSize();
@@ -809,7 +827,8 @@ void Scene::update(int deltaTime)
 		if (player->getLives() > 0)
 		{
 			resetLevel();
-			SoundManager::instance().playMusic("sounds/bamboo.mp3");
+			if (currentLevel != 5) SoundManager::instance().playMusic("sounds/bamboo.mp3");
+			else SoundManager::instance().playMusic("sounds/boss.mp3");
 			SoundManager::instance().setVolume(0.1f);
 		}
 		// Si lives == 0, no hacemos reset; isGameOver() devolverá true y Game.cpp cargará la pantalla de Game Over
@@ -817,7 +836,56 @@ void Scene::update(int deltaTime)
 
 	if (currentLevel == 5 && boss != NULL && boss->isAlive())
 	{
+		bool wasBossAlive = boss->isAlive();
 		boss->update(deltaTime, player->getCollisionPos(), bombs);
+
+		if (!player->isDying())
+		{
+			if (boss->checkProjectileHit(playerPos, playerSize))
+				player->hit();
+
+			int spawnType = boss->consumeSpawnRequest();
+			if (spawnType != SPAWN_NONE)
+			{
+				glm::ivec2 basePos = glm::ivec2(boss->getPosition());
+
+				for (int n = 0; n < 2; n++)
+				{
+					glm::ivec2 spawnPos = basePos + glm::ivec2((n == 0 ? -32 : 32), 0);
+
+					if (spawnType == SPAWN_ENEMY_AIR)
+					{
+						EnemyAir* a = new EnemyAir();
+						a->init(glm::ivec2(SCREEN_X, SCREEN_Y), spawnPos, texProgram);
+						a->setTileMap(map);
+						enemyAirs.push_back(a);
+					}
+					else if (spawnType == SPAWN_ENEMY)
+					{
+						Enemy* e = new Enemy();
+						e->init(glm::ivec2(SCREEN_X, SCREEN_Y), spawnPos, texProgram);
+						e->setTileMap(map);
+						e->setBombs(&bombs);
+						enemies.push_back(e);
+					}
+					else if (spawnType == SPAWN_ENEMY_CHASER)
+					{
+						EnemyChaser* c = new EnemyChaser();
+						c->init(glm::ivec2(SCREEN_X, SCREEN_Y), spawnPos, texProgram);
+						c->setTileMap(map);
+						c->setBombs(&bombs);
+						enemyChasers.push_back(c);
+					}
+				}
+			}
+		}
+
+		if (wasBossAlive && !boss->isAlive())
+		{
+			SoundManager::instance().stopMusic();
+			if (transitionState == TRANS_NONE)
+				transitionState = TRANS_FADE_IN;
+		}
 	}
 
 	updateCamera();
@@ -936,7 +1004,7 @@ void Scene::render()
 	if (player != NULL) player->render();
 
 	// MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA (BLOQUE 24)
-	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL)
+	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL && currentLevel != 5)
 	{
 		if ((exitBlinkTimerMs / 100) % 2 == 0)
 		{

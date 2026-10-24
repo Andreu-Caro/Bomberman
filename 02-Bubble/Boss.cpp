@@ -16,12 +16,18 @@ Boss::Boss()
     stateTimerMs = 0;
     bHurtCooldown = false;
     hurtCooldownMs = 0;
+    map = NULL;
+    shaderProgramPtr = NULL;
+    pendingSpawn = SPAWN_NONE;
+	queuedSpawnType = SPAWN_NONE;
 }
 
 Boss::~Boss()
 {
     if (sprite != NULL) delete sprite;
     if (numberSprite != NULL) delete numberSprite;
+    for (size_t i = 0; i < projectiles.size(); i++)
+        delete projectiles[i];
 }
 
 void Boss::init(const glm::ivec2& tileMapPos, const glm::vec2& startPos, ShaderProgram& shaderProgram)
@@ -32,6 +38,13 @@ void Boss::init(const glm::ivec2& tileMapPos, const glm::vec2& startPos, ShaderP
     lives = 5;
     state = BOSS_IDLE;
     stateTimerMs = 0;
+	shaderProgramPtr = &shaderProgram;
+	pendingSpawn = SPAWN_NONE;
+	queuedSpawnType = SPAWN_NONE;
+
+    for (size_t i = 0; i < projectiles.size(); i++)
+        delete projectiles[i];
+    projectiles.clear();
 
     spritesheet.loadFromFile("images/boss.png", TEXTURE_PIXEL_FORMAT_RGBA);
     spritesheet.setMagFilter(GL_NEAREST);
@@ -69,6 +82,56 @@ void Boss::pickRandomDiagonalTarget()
     targetPos = originPos + glm::vec2(offsetX, offsetY);
 }
 
+void Boss::fireDiagonalShots()
+{
+    if (shaderProgramPtr == NULL)
+        return;
+
+    glm::vec2 center = posBoss + glm::vec2(32.f, 32.f);
+
+    glm::vec2 dirs[4] = {
+        glm::vec2(1.f, 1.f), glm::vec2(1.f, -1.f),
+        glm::vec2(-1.f, 1.f), glm::vec2(-1.f, -1.f)
+    };
+
+    for (int i = 0; i < 4; i++)
+    {
+        Projectile* p = new Projectile();
+        p->init(tileMapDispl, center, dirs[i], *shaderProgramPtr);
+        projectiles.push_back(p);
+    }
+}
+
+bool Boss::checkProjectileHit(const glm::vec2& playerPos, const glm::vec2& playerSize)
+{
+    for (size_t i = 0; i < projectiles.size(); i++)
+    {
+        Projectile* p = projectiles[i];
+        if (p == NULL || !p->isAlive())
+            continue;
+
+        glm::vec2 ppos = p->getPosition();
+        glm::vec2 psize = p->getSize();
+
+        bool overlap = playerPos.x < ppos.x + psize.x && playerPos.x + playerSize.x > ppos.x &&
+            playerPos.y < ppos.y + psize.y && playerPos.y + playerSize.y > ppos.y;
+
+        if (overlap)
+        {
+            p->kill();
+            return true;
+        }
+    }
+    return false;
+}
+
+int Boss::consumeSpawnRequest()
+{
+    int r = pendingSpawn;
+    pendingSpawn = SPAWN_NONE;
+    return r;
+}
+
 void Boss::hitByBomb()
 {
     if (bHurtCooldown || lives <= 0 || state == BOSS_HURT)
@@ -80,10 +143,21 @@ void Boss::hitByBomb()
     state = BOSS_HURT;
     stateTimerMs = 0;
 
+    if (lives == 3) queuedSpawnType = SPAWN_ENEMY_AIR;
+    else if (lives == 2) queuedSpawnType = SPAWN_ENEMY;
+    else if (lives == 1) queuedSpawnType = SPAWN_ENEMY_CHASER;
+
     sprite->changeAnimation(3);
     if (lives >= 0 && lives <= 9) {
         numberSprite->changeAnimation(lives);
     }
+}
+
+void Boss::kill()
+{
+    lives = 0;
+    state = BOSS_HURT;
+    sprite->changeAnimation(3);
 }
 
 void Boss::update(int deltaTime, const glm::vec2& playerPos, const std::vector<Bomb*>& bombs)
@@ -103,6 +177,20 @@ void Boss::update(int deltaTime, const glm::vec2& playerPos, const std::vector<B
             if (abs(posBoss.x - bPos.x) < 54.0f && abs(posBoss.y - bPos.y) < 54.0f) {
                 hitByBomb();
             }
+        }
+    }
+
+    for (size_t i = 0; i < projectiles.size(); )
+    {
+        projectiles[i]->update(deltaTime, map);
+        if (!projectiles[i]->isAlive())
+        {
+            delete projectiles[i];
+            projectiles.erase(projectiles.begin() + i);
+        }
+        else
+        {
+            ++i;
         }
     }
 
@@ -127,6 +215,7 @@ void Boss::update(int deltaTime, const glm::vec2& playerPos, const std::vector<B
             posBoss = targetPos;
             state = BOSS_SHOOTING;
             stateTimerMs = 0;
+
         }
         else {
             posBoss += glm::normalize(dir) * BOSS_SPEED * dt;
@@ -138,6 +227,7 @@ void Boss::update(int deltaTime, const glm::vec2& playerPos, const std::vector<B
         if (stateTimerMs >= SHOOT_PAUSE_MS) {
             state = BOSS_RETURNING;
             stateTimerMs = 0;
+            fireDiagonalShots();
         }
         break;
 
@@ -161,6 +251,12 @@ void Boss::update(int deltaTime, const glm::vec2& playerPos, const std::vector<B
             state = BOSS_RETURNING;
             stateTimerMs = 0;
             sprite->changeAnimation(0);
+
+            if (queuedSpawnType != SPAWN_NONE)
+            {
+                pendingSpawn = queuedSpawnType;
+                queuedSpawnType = SPAWN_NONE;
+            }
         }
         break;
 
@@ -180,4 +276,7 @@ void Boss::render()
     if (state == BOSS_HURT) {
         numberSprite->render();
     }
+
+    for (size_t i = 0; i < projectiles.size(); i++)
+        projectiles[i]->render();
 }
