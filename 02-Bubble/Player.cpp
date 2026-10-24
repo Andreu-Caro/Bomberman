@@ -26,18 +26,18 @@ Player::Player()
 	map = NULL;
 	bombs = NULL;
 
-	// Valores por defecto iniciales
 	lives = 2;
 	blastRadius = 1;
 	maxBombs = 1;
 	speed = 2.0f;
 	bHasHeart = false;
-	bInvincible = false;
-	invincibilityMs = 0;
 	bRemoteControl = false;
 	bPenetrate = false;
 	stepTimer = 0;
+	blinkTimerMs = 0;
 	godMode = false;
+	invulnerableMs = 0;
+	dyingMs = 0;
 }
 
 Player::~Player()
@@ -52,19 +52,17 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	bDying = false;
 	godMode = false;
 
-	// Inicialización de valores para el nivel (2 vidas, 1 de fuego)
 	lives = 2;
 	blastRadius = 1;
 	maxBombs = 1;
 	speed = 2.0f;
 	bHasHeart = false;
-	bInvincible = false;
-	invincibilityMs = 0;
 	bRemoteControl = false;
 	bPenetrate = false;
 
 	invulnerableMs = 0;
 	dyingMs = 0;
+	blinkTimerMs = 0;
 	prevSpace = false;
 	prevG = false;
 	bombRequest = false;
@@ -107,13 +105,13 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	sprite->setAnimationSpeed(JUMP_RIGHT, 8);
 	sprite->addKeyframe(JUMP_RIGHT, glm::vec2(1.0f * unitX, 3.0f * unitY));
 
-	// HIT_BALLS
+	// HIT_BALLS (Muerte cuando aún le quedan vidas)
 	sprite->setAnimationSpeed(HIT_BALLS, 6);
 	sprite->addKeyframe(HIT_BALLS, glm::vec2(3.0f * unitX, 0.0f * unitY));
 	sprite->addKeyframe(HIT_BALLS, glm::vec2(3.0f * unitX, 1.0f * unitY));
 	sprite->addKeyframe(HIT_BALLS, glm::vec2(3.0f * unitX, 2.0f * unitY));
 
-	// DEATH_FINAL
+	// DEATH_FINAL (Muerte final / Game Over)
 	sprite->setAnimationSpeed(DEATH_FINAL, 4);
 	sprite->addKeyframe(DEATH_FINAL, glm::vec2(3.0f * unitX, 3.0f * unitY));
 	sprite->addKeyframe(DEATH_FINAL, glm::vec2(3.0f * unitX, 4.0f * unitY));
@@ -170,26 +168,34 @@ bool Player::collisionWithBomb(const glm::vec2& position)
 void Player::update(int deltaTime)
 {
 	sprite->update(deltaTime);
+	blinkTimerMs += deltaTime;
 
+	// Si está muriendo, procesar temporizador y bloquear físicas/teclas
 	if (dyingMs > 0)
 	{
 		dyingMs -= deltaTime;
 		if (dyingMs <= 0)
+		{
+			dyingMs = 0;
 			bDying = false;
+
+			// REINICIO DE POSICIÓN TRAS LA ANIMACIÓN DE MUERTE
+			if (lives > 0)
+			{
+				posPlayer = spawnPos;             // Reaparece en el spawn
+				bJumping = false;
+				invulnerableMs = INVULNERABLE_MS; // Invulnerabilidad de protección tras respawn
+				sprite->changeAnimation(STAND_LEFT);
+			}
+		}
+		sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
 		return;
 	}
 
 	if (invulnerableMs > 0)
-		invulnerableMs -= deltaTime;
-
-	if (bInvincible)
 	{
-		invincibilityMs -= deltaTime;
-		if (invincibilityMs <= 0)
-		{
-			invincibilityMs = 0;
-			bInvincible = false;
-		}
+		invulnerableMs -= deltaTime;
+		if (invulnerableMs < 0) invulnerableMs = 0;
 	}
 
 	glm::ivec2 colSize(20, 32);
@@ -312,7 +318,7 @@ void Player::update(int deltaTime)
 		stepTimer = 0;
 	}
 
-	// ANIMACIONES Y TECLAS
+	// ANIMACIONES Y CONTROLES
 	if (!bOnGround && !bJumping)
 	{
 		if (Game::instance().getKey(GLFW_KEY_LEFT))
@@ -361,8 +367,6 @@ void Player::update(int deltaTime)
 		bombRequest = true;
 	prevSpace = space;
 
-	// NOTA: La tecla 'G' se gestiona en Scene::update para evitar doble conmutación.
-
 	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
 }
 
@@ -378,7 +382,7 @@ bool Player::consumeBombRequest()
 
 void Player::hit()
 {
-	if (godMode || bInvincible || invulnerableMs > 0 || dyingMs > 0)
+	if (lives <= 0 || godMode || invulnerableMs > 0 || dyingMs > 0)
 		return;
 
 	if (bHasHeart)
@@ -391,26 +395,46 @@ void Player::hit()
 	lives--;
 	dyingMs = DEATH_ANIM_MS;
 	bDying = true;
+
 	SoundManager::instance().stopMusic();
 	SoundManager::instance().playSound("sounds/death.mp3");
 
 	if (lives > 0)
+	{
 		sprite->changeAnimation(HIT_BALLS);
+	}
 	else
+	{
 		sprite->changeAnimation(DEATH_FINAL);
-
-	invulnerableMs = INVULNERABLE_MS;
+	}
 }
 
 void Player::render()
 {
-	// Parpadeo cuando está en Modo Dios, Invencible o tras sufrir un golpe
-	if (bInvincible || invulnerableMs > 0)
+	// 1. SI ESTÁ MURIENDO: Renderizar SIEMPRE el sprite para ver la animación completa
+	if (dyingMs > 0)
 	{
-			if ((invincibilityMs / 50) % 2 == 0)
-			{
-				return;
-			}
+		if (sprite != NULL)
+			sprite->render();
+		return;
+	}
+
+	// 2. Parpadeo cuando está en Modo Dios ('G')
+	if (godMode)
+	{
+		if ((blinkTimerMs / 60) % 2 == 0)
+		{
+			return;
+		}
+	}
+
+	// 3. Parpadeo tras reaparecer o perder escudo de corazón
+	if (invulnerableMs > 0)
+	{
+		if ((blinkTimerMs / 60) % 2 == 0)
+		{
+			return;
+		}
 	}
 
 	if (sprite != NULL)
@@ -425,8 +449,12 @@ void Player::setTileMap(TileMap* tileMap)
 void Player::setPosition(const glm::vec2& pos)
 {
 	posPlayer = pos;
-	sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
-	sprite->changeAnimation(STAND_LEFT);
+	spawnPos = pos; // Guardamos el punto de origen para el respawn
+	if (sprite != NULL)
+	{
+		sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
+		sprite->changeAnimation(STAND_LEFT);
+	}
 }
 
 void Player::applyPowerUp(int type)
@@ -445,11 +473,6 @@ void Player::applyPowerUp(int type)
 		speed = std::min(speed + 0.5f, 4.5f);
 		break;
 
-	case POWERUP_INVINCIBILITY: // 3
-		bInvincible = true;
-		invincibilityMs = 18000;
-		break;
-
 	case POWERUP_HEART: // 4
 		bHasHeart = true;
 		break;
@@ -460,10 +483,6 @@ void Player::applyPowerUp(int type)
 
 	case POWERUP_REMOTE_CONTROL: // 9
 		bRemoteControl = true;
-		break;
-
-	case POWERUP_PENETRATE: // 10
-		bPenetrate = true;
 		break;
 
 	default:

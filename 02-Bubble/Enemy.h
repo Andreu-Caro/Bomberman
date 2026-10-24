@@ -34,6 +34,8 @@ public:
 	bool isDying() const { return bDying; }
 	void kill();
 
+	void setPlatformBounds(const glm::vec2& pos, const glm::vec2& size);
+
 private:
 	glm::ivec2 tileMapDispl, posEnemy;
 	float subPixelX;
@@ -50,6 +52,10 @@ private:
 	Texture spritesheet;
 	Sprite* sprite;
 	TileMap* map;
+
+	bool bHasPlatform = false;
+	glm::vec2 platformPos;
+	glm::vec2 platformSize;
 };
 
 #endif // _ENEMY_INCLUDE

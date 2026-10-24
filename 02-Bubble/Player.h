@@ -23,15 +23,15 @@ public:
 	void setBombs(std::vector<Bomb*>* bombs);
 	glm::vec2 getPosition() const { return posPlayer; }
 
-	// Consumir solicitud de bomba
 	bool consumeBombRequest();
 
+	// --- MODO DIOS / GOD MODE ---
 	void setGodMode(bool god) { godMode = god; }
 	void toggleGodMode() { godMode = !godMode; }
 	bool isGodMode() const { return godMode; }
 
 	// --- ESTADO Y VIDAS ---
-	void hit(); // Golpe por enemigo o explosión
+	void hit();
 	bool isDying() const { return dyingMs > 0; }
 	int getInvulnerableMs() const { return invulnerableMs; }
 	int getDyingMs() const { return dyingMs; }
@@ -49,7 +49,6 @@ public:
 	bool hasHeart() const { return bHasHeart; }
 	bool hasRemoteControl() const { return bRemoteControl; }
 	bool hasPenetrate() const { return bPenetrate; }
-	bool isInvincible() const { return bInvincible || godMode; }
 
 	// --- COLISIONES ---
 	glm::vec2 getCollisionPos() const { return glm::vec2(posPlayer.x + 6.0f, posPlayer.y); }
@@ -59,6 +58,7 @@ private:
 	bool collisionWithBomb(const glm::vec2& position);
 
 	glm::ivec2 tileMapDispl, posPlayer;
+	glm::vec2 spawnPos; // Posición de reaparición tras morir
 	bool bJumping;
 	int jumpAngle, startY;
 
@@ -70,19 +70,18 @@ private:
 	bool godMode;
 	bool bDying;
 	int lives = 2;
-	int invulnerableMs; // ms de invulnerabilidad tras el último golpe
-	int dyingMs;        // ms de parpadeo/muerte
+	int invulnerableMs;
+	int dyingMs;
 	int stepTimer;
+	int blinkTimerMs;
 
 	bool prevSpace, prevG;
 	bool bombRequest;
 
-	// Variables para los Power-Ups
+	// Power-Ups
 	int maxBombs = 1;
 	int blastRadius = 1;
 	float speed = 2.0f;
-	bool bInvincible = false;
-	int invincibilityMs = 0;
 	bool bHasHeart = false;
 	bool bRemoteControl = false;
 	bool bPenetrate = false;

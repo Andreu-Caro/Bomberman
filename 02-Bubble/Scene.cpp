@@ -106,7 +106,7 @@ void Scene::init()
 	platformTexture.setMagFilter(GL_NEAREST);
 	platformTexture.setMinFilter(GL_NEAREST);
 
-	platformSprite = Sprite::createSprite(glm::ivec2(32, 16), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
+	platformSprite = Sprite::createSprite(glm::ivec2(64, 16), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
 	platformSprite->setNumberAnimations(1);
 	platformSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 	platformSprite->changeAnimation(0);
@@ -181,7 +181,6 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	}
 	else if (isDeathReset)
 	{
-		// Si murió, reiniciamos todas las mejoras llamando a init(), pero mantenemos las vidas restantes
 		player->init(glm::ivec2(SCREEN_X, SCREEN_Y), texProgram);
 		if (savedLives != -1)
 		{
@@ -236,11 +235,14 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	}
 	else if (currentLevel == 2)
 	{
+		glm::vec2 platPos = glm::vec2(5 * tileSize, 14 * tileSize);
+		glm::vec2 platSize = glm::vec2(64.0f, 16.0f);
+
 		// 1. Enemigo inferior izquierdo (cerca de B)
 		Enemy* e1 = new Enemy();
 		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(3 * tileSize, 26 * tileSize), texProgram);
 		e1->setTileMap(map);
-		e1->setCheckLedges(true); // Se activa el chequeo de bordes para que NO caiga al vacío
+		e1->setCheckLedges(true);
 		enemies.push_back(e1);
 
 		// 2. Enemigo inferior derecho (base de la estructura derecha)
@@ -250,11 +252,12 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e2->setCheckLedges(false);
 		enemies.push_back(e2);
 
-		// 3. Enemigo colgado / patrullando la plataforma central rosa
+		// 3. Enemigo patrullando la plataforma central rosa
 		Enemy* e3 = new Enemy();
-		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(7 * tileSize, 13 * tileSize), texProgram);
+		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 13 * tileSize), texProgram);
 		e3->setTileMap(map);
 		e3->setCheckLedges(true);
+		e3->setPlatformBounds(platPos, platSize);
 		enemies.push_back(e3);
 
 		// 4. Enemigo en el pasillo superior intermedio
@@ -274,7 +277,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 
 	if (currentLevel == 2 && platformSprite != NULL)
 	{
-		platformSprite->setPosition(glm::vec2(6 * tileSize, 14 * tileSize));
+		platformSprite->setPosition(glm::vec2(5 * tileSize, 14 * tileSize));
 	}
 
 	currentTime = 0.0f;
@@ -292,13 +295,13 @@ void Scene::nextLevel()
 	}
 	else
 	{
-		loadLevel(currentLevel, false); // Mantiene las mejoras al avanzar de nivel
+		loadLevel(currentLevel, false);
 	}
 }
 
 void Scene::resetLevel()
 {
-	loadLevel(currentLevel, true); // Reinicia las mejoras al morir
+	loadLevel(currentLevel, true);
 }
 
 void Scene::update(int deltaTime)
@@ -362,7 +365,7 @@ void Scene::update(int deltaTime)
 	}
 	prevX = keyX;
 
-	// Tecla K: Eliminar enemigos y abrir salida
+	// Tecla K: Eliminar enemigos
 	static bool prevK = false;
 	bool k = Game::instance().getKey('k') || Game::instance().getKey('K');
 	if (k && !prevK)
@@ -671,7 +674,6 @@ void Scene::update(int deltaTime)
 					}
 				}
 				if (enemyKilled) SoundManager::instance().playSound("sounds/enemy_death.wav");
-				
 			}
 		}
 
@@ -681,8 +683,7 @@ void Scene::update(int deltaTime)
 			if (checkAABBCollision(playerPos, playerSize, powerups[i]->getPosition(), powerups[i]->getSize()))
 			{
 				int type = powerups[i]->getType();
-				if (type == POWERUP_CLOCK) timeRemainingMs += 60000;
-				else player->applyPowerUp(type);
+				player->applyPowerUp(type);
 
 				SoundManager::instance().playSound("sounds/powerup.wav");
 				delete powerups[i];
@@ -707,7 +708,7 @@ void Scene::update(int deltaTime)
 			glm::ivec2 mapSize = map->getMapSize();
 			int tileSize = map->getTileSize();
 
-			// 1. Convertir la puerta (Tile 4) al bloque abierto (Tile 24)
+			// Convertir la puerta (Tile 4) al bloque abierto (Tile 24)
 			if (!bDoorOpened)
 			{
 				for (int ty = 0; ty < mapSize.y; ++ty)
@@ -723,7 +724,7 @@ void Scene::update(int deltaTime)
 				bDoorOpened = true;
 			}
 
-			// 2. Comprobar si el jugador toca la puerta (bloque 24)
+			// Comprobar si el jugador toca la puerta (bloque 24)
 			float margin = 3.0f;
 			glm::vec2 doorCheckPos = playerPos - glm::vec2(margin, margin);
 			glm::vec2 doorCheckSize = playerSize + glm::vec2(2.0f * margin, 2.0f * margin);
@@ -771,6 +772,7 @@ void Scene::update(int deltaTime)
 		}
 	}
 
+	// GESTIÓN DE FINALIZACIÓN DE ANIMACIÓN DE MUERTE DEL JUGADOR
 	bool stillDying = player->isDying();
 	if (wasDying && !stillDying)
 	{
@@ -780,11 +782,7 @@ void Scene::update(int deltaTime)
 			SoundManager::instance().playMusic("sounds/bamboo.mp3");
 			SoundManager::instance().setVolume(0.1f);
 		}
-		else
-		{
-			Game::instance().goToMenu();
-			return;
-		}
+		// Si lives == 0, no hacemos reset; isGameOver() devolverá true y Game.cpp cargará la pantalla de Game Over
 	}
 
 	updateCamera();
@@ -900,7 +898,7 @@ void Scene::render()
 	// MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA (BLOQUE 24)
 	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL)
 	{
-		if ((exitBlinkTimerMs / 100) % 2 == 0) // Parpadeo constante a 100 ms
+		if ((exitBlinkTimerMs / 100) % 2 == 0)
 		{
 			float zoom = 2.0f;
 			float viewWidth = SCREEN_WIDTH / zoom;
@@ -1008,7 +1006,7 @@ void Scene::initShaders()
 
 bool Scene::isGameOver() const
 {
-	return (player->getLives() <= 0 && !player->isDying());
+	return (player != NULL && player->getLives() <= 0 && !player->isDying());
 }
 
 bool Scene::isTimeOut() const
@@ -1031,14 +1029,14 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 	}
 	else if (currentLevel == 2)
 	{
-		if (tx == 5 && ty == 24) return 0;   // Arbusto '0' (Bomba)
-		if (tx == 8 && ty == 27) return 2;   // Arbusto '2' (Velocidad)
-		if (tx == 11 && ty == 27) return -1; // Arbusto 'X' (Sin powerup)
-		if (tx == 1 && ty == 17) return 0;   // Arbusto '0' (Bomba)
-		if (tx == 2 && ty == 14) return -1;  // Arbusto 'X' (Sin powerup)
-		if (tx == 11 && ty == 13) return 3;  // Arbusto '3' (Penetración)
-		if (tx == 8 && ty == 5) return 8;    // Arbusto '8' (Vida / Reloj)
-		if (tx == 13 && ty == 3) return -1;  // Arbusto 'X' (Sin powerup)
+		if (tx == 5 && ty == 24) return 0;
+		if (tx == 8 && ty == 27) return 2;
+		if (tx == 11 && ty == 27) return -1;
+		if (tx == 1 && ty == 17) return 0;
+		if (tx == 2 && ty == 14) return -1;
+		if (tx == 11 && ty == 13) return 9;
+		if (tx == 8 && ty == 5) return 6;
+		if (tx == 13 && ty == 3) return -1;
 	}
 
 	return -1;
