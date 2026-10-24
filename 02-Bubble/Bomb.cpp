@@ -13,6 +13,8 @@ Bomb::Bomb()
 	size = 32;
 	bPenetrate = false;
 	bRemoteControl = false;
+	timerMs = BOMB_FUSE_MS;
+	explosionMs = BOMB_EXPLOSION_MS;
 }
 
 Bomb::~Bomb()
@@ -37,6 +39,7 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	bPenetrate = false;
 	bRemoteControl = false;
 
+	// Textura de la bomba
 	bombTexture.loadFromFile("images/bomb1.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	bombTexture.setMagFilter(GL_NEAREST);
 	bombTexture.setMinFilter(GL_NEAREST);
@@ -50,6 +53,7 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	bombSprite->changeAnimation(TICKING);
 	bombSprite->setPosition(glm::vec2(float(tileMapDispl.x + localPos.x), float(tileMapDispl.y + localPos.y)));
 
+	// Textura de las explosiones
 	explosionTexture.loadFromFile("images/Explosion.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	explosionTexture.setMagFilter(GL_NEAREST);
 	explosionTexture.setMinFilter(GL_NEAREST);
@@ -79,8 +83,8 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 
 	// PUNTA DERECHA (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_RIGHT + 0, glm::vec2(3.0f / 6.0f, 0.50f));
-	explosionSprite->addKeyframe(EXP_RIGHT + 1, glm::vec2(4.0f / 6.0f, 0.50f));
-	explosionSprite->addKeyframe(EXP_RIGHT + 2, glm::vec2(5.0f / 6.0f, 0.50f));
+	explosionSprite->addKeyframe(EXP_RIGHT + 1, glm::vec2(1.0f / 6.0f, 0.50f));
+	explosionSprite->addKeyframe(EXP_RIGHT + 2, glm::vec2(2.0f / 6.0f, 0.50f));
 
 	// PUNTA ARRIBA (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_TOP + 0, glm::vec2(3.0f / 6.0f, 0.0f));
@@ -109,7 +113,7 @@ void Bomb::update(int deltaTime)
 	{
 		bombSprite->update(deltaTime);
 
-		// Si NO hay Control Remoto activo, explota al consumir el tiempo de mecha
+		// Si NO hay Control Remoto activo, consume tiempo y explota sola
 		if (!bRemoteControl)
 		{
 			timerMs -= deltaTime;

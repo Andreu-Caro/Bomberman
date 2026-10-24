@@ -20,18 +20,20 @@ public:
 
 	void explode();
 
-	// Colisiones para el jugador
+	// Posición y dimensiones
 	glm::ivec2 getPosition() const { return localPos; }
 	glm::vec2 getLocalPosition() const { return glm::vec2(localPos.x, localPos.y); }
 	glm::ivec2 getSize() const { return glm::ivec2(size, size); }
 
+	// Estado
 	BombState getState() const { return state; }
 	bool isDone() const { return state == BOMB_DONE; }
+	bool isBlocking() const { return state == BOMB_TICKING; }
 
+	// Propiedades y Power-Ups
 	int getBlastRadius() const { return blastRadius; }
 	void setBlastRadius(int r) { blastRadius = r; }
 
-	// Soporte para Power-Ups
 	bool isPenetrate() const { return bPenetrate; }
 	void setPenetrate(bool p) { bPenetrate = p; }
 
@@ -40,8 +42,6 @@ public:
 
 	bool hasHurt() const { return alreadyHurt; }
 	void markHurt() { alreadyHurt = true; }
-
-	bool isBlocking() const { return state == BOMB_TICKING; }
 
 private:
 	glm::ivec2 tileMapDispl, localPos;

@@ -106,7 +106,7 @@ void Scene::init()
 	platformTexture.setMagFilter(GL_NEAREST);
 	platformTexture.setMinFilter(GL_NEAREST);
 
-	platformSprite = Sprite::createSprite(glm::ivec2(64, 16), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
+	platformSprite = Sprite::createSprite(glm::ivec2(64, 32), glm::vec2(1.0f, 1.0f), &platformTexture, &texProgram);
 	platformSprite->setNumberAnimations(1);
 	platformSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 	platformSprite->changeAnimation(0);
@@ -277,7 +277,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 
 	if (currentLevel == 2 && platformSprite != NULL)
 	{
-		platformSprite->setPosition(glm::vec2(5 * tileSize, 14 * tileSize));
+		platformSprite->setPosition(glm::vec2(6 * tileSize, 14.5 * tileSize));
 	}
 
 	currentTime = 0.0f;
@@ -352,6 +352,22 @@ void Scene::update(int deltaTime)
 	{
 		bDropBombPressed = false;
 	}
+
+	// Control remoto ('B')
+	static bool prevB = false;
+	bool keyB = Game::instance().getKey('b') || Game::instance().getKey('B');
+	if (keyB && !prevB && player != NULL && player->hasRemoteControl())
+	{
+		for (size_t i = 0; i < bombs.size(); ++i)
+		{
+			if (bombs[i] != NULL && !bombs[i]->isDone() && bombs[i]->getState() == BOMB_TICKING)
+			{
+				bombs[i]->explode();
+			}
+		}
+	}
+	prevB = keyB;
+
 
 	// Control remoto ('X')
 	static bool prevX = false;
