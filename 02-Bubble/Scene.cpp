@@ -14,6 +14,11 @@ using namespace std;
 #define INIT_PLAYER_X_TILES 4
 #define INIT_PLAYER_Y_TILES 10
 
+// Variables estáticas para la gestión de los pinchos (pinchos.png)
+static Texture spikeTexture;
+static std::vector<Sprite*> spikeSprites;
+static std::vector<glm::vec2> spikePositions;
+
 static bool checkAABBCollision(const glm::vec2& posA, const glm::vec2& sizeA,
 	const glm::vec2& posB, const glm::vec2& sizeB)
 {
@@ -67,6 +72,10 @@ Scene::~Scene()
 	for (size_t i = 0; i < powerups.size(); i++) if (powerups[i] != NULL) delete powerups[i];
 	powerups.clear();
 
+	for (size_t i = 0; i < spikeSprites.size(); i++) if (spikeSprites[i] != NULL) delete spikeSprites[i];
+	spikeSprites.clear();
+	spikePositions.clear();
+
 	activePillarDestructions.clear();
 
 	if (exitSprite != NULL) delete exitSprite;
@@ -95,6 +104,11 @@ void Scene::init()
 	exitSprite->setNumberAnimations(1);
 	exitSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 	exitSprite->changeAnimation(0);
+
+	// Cargar imagen de pinchos.png
+	spikeTexture.loadFromFile("images/pinchos.png", TEXTURE_PIXEL_FORMAT_RGBA);
+	spikeTexture.setMagFilter(GL_NEAREST);
+	spikeTexture.setMinFilter(GL_NEAREST);
 
 	// Textura blanca 1x1 para el fundido
 	unsigned char whitePixel[4] = { 255, 255, 255, 255 };
@@ -150,7 +164,6 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	bTouchingDoor = false;
 	exitBlinkTimerMs = 0;
 
-	// Si venimos de una muerte, guardamos las vidas restantes para restaurarlas tras reiniciar el estado
 	int savedLives = -1;
 	if (player != NULL && isDeathReset)
 	{
@@ -170,6 +183,11 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	enemyChasers.clear();
 	for (size_t i = 0; i < powerups.size(); ++i) if (powerups[i] != NULL) delete powerups[i];
 	powerups.clear();
+
+	for (size_t i = 0; i < spikeSprites.size(); ++i) if (spikeSprites[i] != NULL) delete spikeSprites[i];
+	spikeSprites.clear();
+	spikePositions.clear();
+
 	activePillarDestructions.clear();
 
 	std::string levelFile = "levels/level0" + std::to_string(currentLevel) + ".txt";
@@ -199,6 +217,10 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	else if (currentLevel == 2)
 	{
 		player->setPosition(glm::vec2(4 * tileSize, 29 * tileSize));
+	}
+	else if (currentLevel == 3)
+	{
+		player->setPosition(glm::vec2(2 * tileSize, 13 * tileSize));
 	}
 	else if (currentLevel == 5)
 	{
@@ -245,21 +267,18 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		glm::vec2 platPos = glm::vec2(5 * tileSize, 14 * tileSize);
 		glm::vec2 platSize = glm::vec2(64.0f, 16.0f);
 
-		// 1. Enemigo inferior izquierdo (cerca de B)
 		Enemy* e1 = new Enemy();
 		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(3 * tileSize, 26 * tileSize), texProgram);
 		e1->setTileMap(map);
 		e1->setCheckLedges(true);
 		enemies.push_back(e1);
 
-		// 2. Enemigo inferior derecho (base de la estructura derecha)
 		Enemy* e2 = new Enemy();
 		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(13 * tileSize, 25 * tileSize), texProgram);
 		e2->setTileMap(map);
 		e2->setCheckLedges(false);
 		enemies.push_back(e2);
 
-		// 3. Enemigo patrullando la plataforma central rosa
 		Enemy* e3 = new Enemy();
 		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 13 * tileSize), texProgram);
 		e3->setTileMap(map);
@@ -267,19 +286,68 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e3->setPlatformBounds(platPos, platSize);
 		enemies.push_back(e3);
 
-		// 4. Enemigo en el pasillo superior intermedio
 		Enemy* e4 = new Enemy();
 		e4->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 4 * tileSize), texProgram);
 		e4->setTileMap(map);
 		e4->setCheckLedges(true);
 		enemies.push_back(e4);
 
-		// 5. Enemigo en la zona superior
 		Enemy* e5 = new Enemy();
 		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
 		e5->setTileMap(map);
 		e5->setCheckLedges(true);
 		enemies.push_back(e5);
+	}
+	else if (currentLevel == 3)
+	{
+		glm::vec2 platPos = glm::vec2(16 * tileSize, 4 * tileSize);
+		glm::vec2 platSize = glm::vec2(64.0f, 16.0f);
+
+		Enemy* e1 = new Enemy();
+		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(6 * tileSize, 4 * tileSize), texProgram);
+		e1->setTileMap(map);
+		e1->setCheckLedges(true);
+		enemies.push_back(e1);
+
+		Enemy* e2 = new Enemy();
+		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(4 * tileSize, 6 * tileSize), texProgram);
+		e2->setTileMap(map);
+		e2->setCheckLedges(true);
+		enemies.push_back(e2);
+
+		Enemy* e3 = new Enemy();
+		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(16 * tileSize, 4 * tileSize), texProgram);
+		e3->setTileMap(map);
+		e3->setCheckLedges(true);
+		e3->setPlatformBounds(platPos, platSize);
+		enemies.push_back(e3);
+
+		Enemy* e4 = new Enemy();
+		e4->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(4 * tileSize, 7 * tileSize), texProgram);
+		e4->setTileMap(map);
+		e4->setCheckLedges(true);
+		enemies.push_back(e4);
+
+		// 5. Enemigo estructura inferior central
+		Enemy* e5 = new Enemy();
+		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 10 * tileSize), texProgram);
+		e5->setTileMap(map);
+		e5->setCheckLedges(true);
+		enemies.push_back(e5);
+
+		// 6. Enemigo saliente inferior derecho
+		Enemy* e6 = new Enemy();
+		e6->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(19 * tileSize, 12 * tileSize), texProgram);
+		e6->setTileMap(map);
+		e6->setCheckLedges(true);
+		enemies.push_back(e6);
+
+		// 7. Enemigo isla derecha
+		Enemy* e7 = new Enemy();
+		e7->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(22 * tileSize, 7 * tileSize), texProgram);
+		e7->setTileMap(map);
+		e7->setCheckLedges(true);
+		enemies.push_back(e7);
 	}
 	else if (currentLevel == 5) {
 		boss = new Boss();
@@ -290,9 +358,12 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		SoundManager::instance().setVolume(0.1f);
 	}
 
-	if (currentLevel == 2 && platformSprite != NULL)
+	if (platformSprite != NULL)
 	{
-		platformSprite->setPosition(glm::vec2(6 * tileSize, 14.5 * tileSize));
+		if (currentLevel == 2)
+			platformSprite->setPosition(glm::vec2(6 * tileSize, 14.5 * tileSize));
+		else if (currentLevel == 3)
+			platformSprite->setPosition(glm::vec2(18 * tileSize, 5.5 * tileSize));
 	}
 
 	currentTime = 0.0f;
@@ -304,7 +375,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 void Scene::nextLevel()
 {
 	currentLevel++;
-	if (currentLevel > 2)
+	if (currentLevel > 3 && currentLevel != 5)
 	{
 		Game::instance().goToMenu();
 	}
@@ -383,19 +454,6 @@ void Scene::update(int deltaTime)
 	}
 	prevB = keyB;
 
-
-	// Control remoto ('X')
-	static bool prevX = false;
-	bool keyX = Game::instance().getKey('x') || Game::instance().getKey('X');
-	if (keyX && !prevX && player->hasRemoteControl())
-	{
-		for (size_t i = 0; i < bombs.size(); ++i)
-		{
-			if (bombs[i] != NULL && !bombs[i]->isDone()) bombs[i]->explode();
-		}
-	}
-	prevX = keyX;
-
 	// Tecla K: Eliminar enemigos
 	static bool prevK = false;
 	bool k = Game::instance().getKey('k') || Game::instance().getKey('K');
@@ -422,7 +480,7 @@ void Scene::update(int deltaTime)
 				SoundManager::instance().playSound("sounds/enemy_death.wav");
 			}
 		}
-		if(boss && boss->isAlive())
+		if (boss && boss->isAlive())
 		{
 			boss->kill();
 			SoundManager::instance().playSound("sounds/enemy_death.wav");
@@ -516,6 +574,15 @@ void Scene::update(int deltaTime)
 
 	if (!player->isDying())
 	{
+		// Colisiones Jugador vs Pinchos (pinchos.png)
+		for (size_t i = 0; i < spikePositions.size(); ++i)
+		{
+			if (checkAABBCollision(playerPos, playerSize, spikePositions[i], glm::vec2(map->getTileSize(), map->getTileSize())))
+			{
+				player->hit();
+			}
+		}
+
 		// Colisiones Jugador vs Enemigos
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
@@ -568,12 +635,34 @@ void Scene::update(int deltaTime)
 					if (tileId == 3)
 					{
 						map->setTile(tx, ty, 10);
-						int powerUpType = getPowerUpTypeForTile(tx, ty);
-						if (powerUpType != -1)
+
+						// Arbustos especiales de la fila inferior en Nivel 3 que sacan pinchos
+						if (currentLevel == 3 && ((tx == 2 && ty == 14) || (tx == 30 && ty == 14)))
 						{
-							PowerUp* newPowerUp = new PowerUp();
-							newPowerUp->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(tx * tileSize, ty * tileSize), powerUpType, texProgram);
-							powerups.push_back(newPowerUp);
+							Sprite* newSpike = Sprite::createSprite(glm::ivec2(tileSize, tileSize), glm::vec2(1.0f, 1.0f), &spikeTexture, &texProgram);
+							newSpike->setNumberAnimations(1);
+							newSpike->addKeyframe(0, glm::vec2(0.0f, 0.0f));
+							newSpike->changeAnimation(0);
+
+							// 1. Posición visual (con offset de pantalla) para dibujar el sprite
+							glm::vec2 renderPos = glm::vec2(SCREEN_X + tx * tileSize, SCREEN_Y + ty * tileSize);
+							newSpike->setPosition(renderPos);
+
+							// 2. Posición local (sin offset) para calcular las colisiones con el jugador
+							glm::vec2 localPos = glm::vec2(tx * tileSize, ty * tileSize);
+
+							spikeSprites.push_back(newSpike);
+							spikePositions.push_back(localPos); // Guardamos la posición local aquí
+						}
+						else
+						{
+							int powerUpType = getPowerUpTypeForTile(tx, ty);
+							if (powerUpType != -1)
+							{
+								PowerUp* newPowerUp = new PowerUp();
+								newPowerUp->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(tx * tileSize, ty * tileSize), powerUpType, texProgram);
+								powerups.push_back(newPowerUp);
+							}
 						}
 						return !bPenetrate;
 					}
@@ -831,7 +920,6 @@ void Scene::update(int deltaTime)
 			else SoundManager::instance().playMusic("sounds/boss.mp3");
 			SoundManager::instance().setVolume(0.1f);
 		}
-		// Si lives == 0, no hacemos reset; isGameOver() devolverá true y Game.cpp cargará la pantalla de Game Over
 	}
 
 	if (currentLevel == 5 && boss != NULL && boss->isAlive())
@@ -974,10 +1062,17 @@ void Scene::render()
 	// 1. Mapa de baldosas
 	map->render();
 
-	// 2. Plataforma rosa en Nivel 2
-	if (currentLevel == 2 && platformSprite != NULL)
+	// 2. Plataforma rosa en Nivel 2 y Nivel 3
+	if ((currentLevel == 2 || currentLevel == 3) && platformSprite != NULL)
 	{
 		platformSprite->render();
+	}
+
+	// 3. Renderizar Pinchos
+	for (size_t i = 0; i < spikeSprites.size(); ++i)
+	{
+		if (spikeSprites[i] != NULL)
+			spikeSprites[i]->render();
 	}
 
 	if (currentLevel == 5 && boss != NULL && boss->isAlive())
@@ -985,7 +1080,7 @@ void Scene::render()
 		boss->render();
 	}
 
-	// 3. Powerups, bombas, enemigos y jugador
+	// 4. Powerups, bombas, enemigos y jugador
 	for (size_t i = 0; i < powerups.size(); ++i)
 		if (powerups[i] != NULL) powerups[i]->render();
 
@@ -1145,6 +1240,23 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 		if (tx == 11 && ty == 13) return 9;
 		if (tx == 8 && ty == 5) return 6;
 		if (tx == 13 && ty == 3) return -1;
+	}
+	else if (currentLevel == 3)
+	{
+		if (tx == 1 && ty == 2) return 2;   // Velocidad (2)
+		if (tx == 21 && ty == 1) return 9;  // Control Remoto (9)
+		if (tx == 29 && ty == 1) return 1;  // Fuego (1)
+		if (tx == 13 && ty == 4) return 0;  // Bomba (0)
+		if (tx == 22 && ty == 4) return -1;  
+		if (tx == 4 && ty == 8) return 9;   // Control Remoto (9)
+		if (tx == 5 && ty == 9) return -1;
+		if (tx == 17 && ty == 10) return 4; // Corazón (4)
+		if (tx == 22 && ty == 6) return -1;
+		if (tx == 21 && ty == 7) return -1;
+		if (tx == 23 && ty == 7) return -1;
+		if (tx == 2 && ty == 14) return -1; // Pinchos
+		if (tx == 30 && ty == 14) return -1; //Pinchos
+
 	}
 
 	return -1;
