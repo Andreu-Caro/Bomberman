@@ -141,6 +141,7 @@ void Game::keyPressed(int key)
 		{
 			state = STATE_MENU;
 			gameoverTime = 0.0f;
+			SoundManager::instance().stopMusic();
 			SoundManager::instance().playMusic("sounds/menu.mp3");
 			SoundManager::instance().setVolume(0.25f);
 		}
@@ -150,11 +151,18 @@ void Game::keyPressed(int key)
 	if (state == STATE_MENU)
 	{
 		if (key == GLFW_KEY_UP)
+		{
 			menu.moveUp();
+			SoundManager::instance().playSound("sounds/button_scroll.wav");
+		}
 		else if (key == GLFW_KEY_DOWN)
+		{
 			menu.moveDown();
+			SoundManager::instance().playSound("sounds/button_scroll.wav");
+		}
 		else if (key == GLFW_KEY_ENTER)
 		{
+			SoundManager::instance().playSound("sounds/button_seleccio.wav");
 			switch (menu.getSelectedOption())
 			{
 			case 0: // Jugar
@@ -178,13 +186,20 @@ void Game::keyPressed(int key)
 	if (state == STATE_INSTRUCTIONS)
 	{
 		if (key == GLFW_KEY_LEFT)
+		{
 			instructions.moveLeft();
+			SoundManager::instance().playSound("sounds/button_scroll.wav");
+		}
 		else if (key == GLFW_KEY_RIGHT)
+		{
 			instructions.moveRight();
+			SoundManager::instance().playSound("sounds/button_scroll.wav");
+		}
 		else if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
 		{
 			int page = instructions.getCurrentPage();
 			int opt = instructions.getSelectedOption();
+			SoundManager::instance().playSound("sounds/button_seleccio.wav");
 
 			if (page == 0) 
 			{
@@ -217,6 +232,7 @@ void Game::keyPressed(int key)
 		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
 		{
 			state = STATE_MENU;
+			SoundManager::instance().playSound("sounds/button_seleccio.wav");
 		}
 		return;
 	}
