@@ -43,6 +43,7 @@ Scene::Scene()
 	exitBlinkTimerMs = 0;
 
 	platformSprite = NULL;
+	boss = NULL;
 }
 
 Scene::~Scene()
@@ -73,6 +74,7 @@ Scene::~Scene()
 	if (quadVAO != 0) glDeleteVertexArrays(1, &quadVAO);
 	if (quadVBO != 0) glDeleteBuffers(1, &quadVBO);
 	if (platformSprite != NULL) delete platformSprite;
+	if (boss != NULL) delete boss;
 }
 
 void Scene::init()
@@ -156,6 +158,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	}
 
 	if (map != NULL) { delete map; map = NULL; }
+	if (boss != NULL) { delete boss; boss = NULL; }
 
 	for (size_t i = 0; i < bombs.size(); ++i) if (bombs[i] != NULL) delete bombs[i];
 	bombs.clear();
@@ -277,6 +280,13 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e5->setTileMap(map);
 		e5->setCheckLedges(true);
 		enemies.push_back(e5);
+	}
+	else if (currentLevel == 5) {
+		boss = new Boss();
+		boss->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::vec2(8 * tileSize, 4 * tileSize), texProgram);
+		SoundManager::instance().stopMusic();
+		SoundManager::instance().playMusic("sounds/boss.mp3");
+		SoundManager::instance().setVolume(0.1f);
 	}
 
 	if (currentLevel == 2 && platformSprite != NULL)
@@ -805,6 +815,11 @@ void Scene::update(int deltaTime)
 		// Si lives == 0, no hacemos reset; isGameOver() devolverá true y Game.cpp cargará la pantalla de Game Over
 	}
 
+	if (currentLevel == 5 && boss != NULL && boss->isAlive())
+	{
+		boss->update(deltaTime, player->getCollisionPos(), bombs);
+	}
+
 	updateCamera();
 }
 
@@ -895,6 +910,11 @@ void Scene::render()
 	if (currentLevel == 2 && platformSprite != NULL)
 	{
 		platformSprite->render();
+	}
+
+	if (currentLevel == 5 && boss != NULL && boss->isAlive())
+	{
+		boss->render();
 	}
 
 	// 3. Powerups, bombas, enemigos y jugador

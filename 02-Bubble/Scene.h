@@ -17,6 +17,7 @@
 #include "HUD.h"
 #include "Sprite.h"
 #include "Texture.h"
+#include "Boss.h"
 
 enum TransitionState {
 	TRANS_NONE,
@@ -93,6 +94,7 @@ private:
 
 	Texture platformTexture;
 	Sprite* platformSprite;
+	Boss* boss;
 };
 
 #endif // _SCENE_INCLUDE

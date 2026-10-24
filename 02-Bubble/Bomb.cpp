@@ -83,8 +83,8 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 
 	// PUNTA DERECHA (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_RIGHT + 0, glm::vec2(3.0f / 6.0f, 0.50f));
-	explosionSprite->addKeyframe(EXP_RIGHT + 1, glm::vec2(1.0f / 6.0f, 0.50f));
-	explosionSprite->addKeyframe(EXP_RIGHT + 2, glm::vec2(2.0f / 6.0f, 0.50f));
+	explosionSprite->addKeyframe(EXP_RIGHT + 1, glm::vec2(4.0f / 6.0f, 0.50f));
+	explosionSprite->addKeyframe(EXP_RIGHT + 2, glm::vec2(5.0f / 6.0f, 0.50f));
 
 	// PUNTA ARRIBA (Small, Mid, Big)
 	explosionSprite->addKeyframe(EXP_TOP + 0, glm::vec2(3.0f / 6.0f, 0.0f));
