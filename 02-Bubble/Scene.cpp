@@ -197,6 +197,10 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	{
 		player->setPosition(glm::vec2(4 * tileSize, 29 * tileSize));
 	}
+	else if (currentLevel == 5)
+	{
+		player->setPosition(glm::vec2(4 * tileSize, 8 * tileSize));
+	}
 
 	player->setTileMap(map);
 	player->setBombs(&bombs);
