@@ -26,7 +26,7 @@ Player::Player()
 	map = NULL;
 	bombs = NULL;
 
-	lives = 2;
+	lives = 3;
 	blastRadius = 1;
 	maxBombs = 1;
 	speed = 2.0f;
@@ -52,7 +52,7 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	bDying = false;
 	godMode = false;
 
-	lives = 2;
+	lives = 3;
 	blastRadius = 1;
 	maxBombs = 1;
 	speed = 2.0f;

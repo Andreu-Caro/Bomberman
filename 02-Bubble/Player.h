@@ -69,7 +69,7 @@ private:
 
 	bool godMode;
 	bool bDying;
-	int lives = 2;
+	int lives = 3;
 	int invulnerableMs;
 	int dyingMs;
 	int stepTimer;
