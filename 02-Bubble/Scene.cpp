@@ -518,6 +518,9 @@ void Scene::update(int deltaTime)
 		{
 			boss->kill();
 			SoundManager::instance().playSound("sounds/enemy_death.wav");
+			SoundManager::instance().stopMusic();
+			if (transitionState == TRANS_NONE)
+				transitionState = TRANS_FADE_IN;
 		}
 	}
 	prevK = k;
@@ -1066,6 +1069,15 @@ void Scene::update(int deltaTime)
 
 		if (wasBossAlive && !boss->isAlive())
 		{
+			for (size_t i = 0; i < enemies.size(); ++i)
+				if (enemies[i] != NULL && enemies[i]->isAlive()) enemies[i]->kill();
+
+			for (size_t i = 0; i < enemyAirs.size(); ++i)
+				if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) enemyAirs[i]->kill();
+
+			for (size_t i = 0; i < enemyChasers.size(); ++i)
+				if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->kill();
+
 			SoundManager::instance().stopMusic();
 			if (transitionState == TRANS_NONE)
 				transitionState = TRANS_FADE_IN;

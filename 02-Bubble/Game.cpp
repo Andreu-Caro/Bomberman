@@ -68,7 +68,7 @@ bool Game::update(int deltaTime)
 	case STATE_GAME_OVER:
 		gameOver.update(deltaTime);
 		gameoverTime += deltaTime;
-		if (gameoverTime >= 15000) { // 15 segundos
+		if (gameoverTime >= 10000) { // 10 segundos
 			state = STATE_MENU;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al volver al menú
 			SoundManager::instance().playMusic("sounds/menu.mp3");
@@ -128,12 +128,6 @@ void Game::keyPressed(int key)
 			state = STATE_MENU;
 		return;
 	}
-
-	if (key == GLFW_KEY_1) scene.loadLevel(1);
-	else if (key == GLFW_KEY_2) scene.loadLevel(2);
-	//else if (key == GLFW_KEY_3) scene.loadLevel(3);
-	//else if (key == GLFW_KEY_4) scene.loadLevel(4);
-	//else if (key == GLFW_KEY_5) scene.loadLevel(5);
 
 	if (state == STATE_GAME_OVER)
 	{
