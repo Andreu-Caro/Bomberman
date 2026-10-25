@@ -49,6 +49,9 @@ Scene::Scene()
 
 	platformSprite = NULL;
 	boss = NULL;
+
+	platformState = PLAT_HORIZONTAL;
+	platformAngle = 0.0f;
 }
 
 Scene::~Scene()
@@ -163,6 +166,9 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	bDoorOpened = false;
 	bTouchingDoor = false;
 	exitBlinkTimerMs = 0;
+
+	platformState = PLAT_HORIZONTAL;
+	platformAngle = 0.0f;
 
 	int savedLives = -1;
 	if (player != NULL && isDeathReset)
@@ -304,8 +310,8 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	}
 	else if (currentLevel == 3)
 	{
-		glm::vec2 platPos = glm::vec2(16 * tileSize, 4 * tileSize);
-		glm::vec2 platSize = glm::vec2(64.0f, 16.0f);
+		glm::vec2 platPos = glm::vec2(17 * tileSize, 4 * tileSize);
+		glm::vec2 platSize = glm::vec2(64.0f, 32.0f);
 
 		Enemy* e1 = new Enemy();
 		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(6 * tileSize, 4 * tileSize), texProgram);
@@ -320,7 +326,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		enemies.push_back(e2);
 
 		Enemy* e3 = new Enemy();
-		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(16 * tileSize, 4 * tileSize), texProgram);
+		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(17 * tileSize, 3 * tileSize), texProgram);
 		e3->setTileMap(map);
 		e3->setCheckLedges(true);
 		e3->setPlatformBounds(platPos, platSize);
@@ -332,21 +338,18 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e4->setCheckLedges(true);
 		enemies.push_back(e4);
 
-		// 5. Enemigo estructura inferior central
 		Enemy* e5 = new Enemy();
 		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 10 * tileSize), texProgram);
 		e5->setTileMap(map);
 		e5->setCheckLedges(true);
 		enemies.push_back(e5);
 
-		// 6. Enemigo saliente inferior derecho
 		Enemy* e6 = new Enemy();
 		e6->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(19 * tileSize, 12 * tileSize), texProgram);
 		e6->setTileMap(map);
 		e6->setCheckLedges(true);
 		enemies.push_back(e6);
 
-		// 7. Enemigo isla derecha
 		Enemy* e7 = new Enemy();
 		e7->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(22 * tileSize, 7 * tileSize), texProgram);
 		e7->setTileMap(map);
@@ -358,35 +361,30 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		glm::vec2 platPos = glm::vec2(17 * tileSize, 4 * tileSize);
 		glm::vec2 platSize = glm::vec2(64.0f, 32.0f);
 
-		// 1. Enemigo superior central
 		Enemy* e1 = new Enemy();
 		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 1 * tileSize), texProgram);
 		e1->setTileMap(map);
 		e1->setCheckLedges(true);
 		enemies.push_back(e1);
 
-		// 2. Enemigo pasillo inferior izquierdo
 		Enemy* e2 = new Enemy();
 		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(6 * tileSize, 11 * tileSize), texProgram);
 		e2->setTileMap(map);
 		e2->setCheckLedges(true);
 		enemies.push_back(e2);
 
-		// 3. Enemigo estructura central inferior derecha
 		Enemy* e3 = new Enemy();
 		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(20 * tileSize, 9 * tileSize), texProgram);
 		e3->setTileMap(map);
 		e3->setCheckLedges(true);
 		enemies.push_back(e3);
 
-		// 4. Enemigo saliente superior derecho
 		Enemy* e4 = new Enemy();
 		e4->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(24 * tileSize, 2 * tileSize), texProgram);
 		e4->setTileMap(map);
 		e4->setCheckLedges(true);
 		enemies.push_back(e4);
 
-		// 5. Enemigo pasillo inferior derecho (zona de la puerta)
 		Enemy* e5 = new Enemy();
 		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(27 * tileSize, 10 * tileSize), texProgram);
 		e5->setTileMap(map);
@@ -402,16 +400,6 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		SoundManager::instance().setVolume(0.1f);
 	}
 
-	if (platformSprite != NULL)
-	{
-		if (currentLevel == 2)
-			platformSprite->setPosition(glm::vec2(6 * tileSize, 14.5 * tileSize));
-		else if (currentLevel == 3)
-			platformSprite->setPosition(glm::vec2(18 * tileSize, 5.5 * tileSize));
-		else if (currentLevel == 4)
-			platformSprite->setPosition(glm::vec2(18 * tileSize, 5.5 * tileSize));
-	}
-
 	currentTime = 0.0f;
 	timeRemainingMs = 240000;
 	bDropBombPressed = false;
@@ -421,7 +409,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 void Scene::nextLevel()
 {
 	currentLevel++;
-	if (currentLevel > 3 && currentLevel != 5)
+	if (currentLevel > 4 && currentLevel != 5)
 	{
 		Game::instance().goToMenu();
 	}
@@ -563,6 +551,45 @@ void Scene::update(int deltaTime)
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
+	// LÓGICA DE LA PLATAFORMA ROTATORIA (NIVELES 2, 3 Y 4)
+	if ((currentLevel == 2 || currentLevel == 3 || currentLevel == 4) && player != NULL && !player->isDying())
+	{
+		glm::vec2 pPos = player->getCollisionPos();
+		glm::vec2 pSize = player->getCollisionSize();
+		int tileSize = map->getTileSize();
+
+		glm::vec2 platPos = (currentLevel == 2) ? glm::vec2(5 * tileSize, 14 * tileSize) : glm::vec2(17 * tileSize, 5 * tileSize);
+		glm::vec2 platSize = glm::vec2(64.0f, 32.0f);
+
+		// Sólida mientras esté inclinada a menos de 45°
+		if (platformAngle < 45.0f)
+		{
+			bool alignsX = (pPos.x + pSize.x > platPos.x) && (pPos.x < platPos.x + platSize.x);
+			bool touchesTopY = (pPos.y + pSize.y >= platPos.y) && (pPos.y + pSize.y <= platPos.y + 12.0f);
+
+			if (alignsX && touchesTopY)
+			{
+				player->setPosition(glm::vec2(player->getPosition().x, platPos.y - pSize.y));
+
+				if (platformState == PLAT_HORIZONTAL)
+				{
+					platformState = PLAT_TURNING_VERTICAL;
+				}
+			}
+		}
+
+		// Animación de rotación a 90° (permanece vertical fija)
+		if (platformState == PLAT_TURNING_VERTICAL)
+		{
+			platformAngle += 180.0f * (float(deltaTime) / 1000.0f);
+			if (platformAngle >= 90.0f)
+			{
+				platformAngle = 90.0f;
+				platformState = PLAT_VERTICAL;
+			}
+		}
+	}
+
 	// Cascada / Pilares
 	for (size_t i = 0; i < activePillarDestructions.size(); )
 	{
@@ -690,15 +717,13 @@ void Scene::update(int deltaTime)
 							newSpike->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 							newSpike->changeAnimation(0);
 
-							// 1. Posición visual (con offset de pantalla) para dibujar el sprite
 							glm::vec2 renderPos = glm::vec2(SCREEN_X + tx * tileSize, SCREEN_Y + ty * tileSize);
 							newSpike->setPosition(renderPos);
 
-							// 2. Posición local (sin offset) para calcular las colisiones con el jugador
 							glm::vec2 localPos = glm::vec2(tx * tileSize, ty * tileSize);
 
 							spikeSprites.push_back(newSpike);
-							spikePositions.push_back(localPos); // Guardamos la posición local aquí
+							spikePositions.push_back(localPos);
 						}
 						else
 						{
@@ -1108,10 +1133,32 @@ void Scene::render()
 	// 1. Mapa de baldosas
 	map->render();
 
-	// 2. Plataforma rosa en Nivel 2 y Nivel 3
-	if ((currentLevel == 2 || currentLevel == 3 || currentLevel == 4) && platformSprite != NULL)
+	// 2. Renderizar Plataforma Rosa (Niveles 2, 3 y 4 con rotación)
+	if (currentLevel == 2 || currentLevel == 3 || currentLevel == 4)
 	{
-		platformSprite->render();
+		int tileSize = map->getTileSize();
+		glm::vec2 platPos = (currentLevel == 2) ? glm::vec2(5 * tileSize, 14 * tileSize) : glm::vec2(17 * tileSize, 5 * tileSize);
+		glm::vec2 platSize = (currentLevel == 2) ? glm::vec2(64.0f, 32.0f) : glm::vec2(64.0f, 32.0f);
+		glm::vec2 center = platPos + glm::vec2(platSize.x / 2.0f, platSize.y / 2.0f);
+
+		glm::mat4 platModelview = glm::mat4(1.0f);
+		platModelview = glm::translate(platModelview, glm::vec3(SCREEN_X + center.x, SCREEN_Y + center.y, 0.0f));
+		platModelview = glm::rotate(platModelview, glm::radians(platformAngle), glm::vec3(0.0f, 0.0f, 1.0f));
+		platModelview = glm::translate(platModelview, glm::vec3(-platSize.x / 2.0f, -platSize.y / 2.0f, 0.0f));
+		platModelview = glm::scale(platModelview, glm::vec3(platSize.x, platSize.y, 1.0f));
+
+		texProgram.setUniformMatrix4f("modelview", platModelview);
+		texProgram.setUniform2f("texCoordDispl", 0.0f, 0.0f);
+
+		glEnable(GL_TEXTURE_2D);
+		platformTexture.use();
+		glBindVertexArray(quadVAO);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+		glBindVertexArray(0);
+
+		// Restaurar modelview neutro para las siguientes entidades
+		modelview = glm::mat4(1.0f);
+		texProgram.setUniformMatrix4f("modelview", modelview);
 	}
 
 	// 3. Renderizar Pinchos
@@ -1289,32 +1336,30 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 	}
 	else if (currentLevel == 3)
 	{
-		if (tx == 1 && ty == 2) return 2;   // Velocidad (2)
-		if (tx == 21 && ty == 1) return 9;  // Control Remoto (9)
-		if (tx == 29 && ty == 1) return 1;  // Fuego (1)
-		if (tx == 13 && ty == 4) return 0;  // Bomba (0)
-		if (tx == 22 && ty == 4) return -1;  
-		if (tx == 4 && ty == 8) return 9;   // Control Remoto (9)
+		if (tx == 1 && ty == 2) return 2;    // Velocidad (2)
+		if (tx == 21 && ty == 1) return 9;   // Control Remoto (9)
+		if (tx == 29 && ty == 1) return 1;   // Fuego (1)
+		if (tx == 13 && ty == 4) return 0;   // Bomba (0)
+		if (tx == 22 && ty == 4) return -1;
+		if (tx == 4 && ty == 8) return 9;    // Control Remoto (9)
 		if (tx == 5 && ty == 9) return -1;
-		if (tx == 17 && ty == 10) return 4; // Corazón (4)
+		if (tx == 17 && ty == 10) return 4;  // Corazón (4)
 		if (tx == 22 && ty == 6) return -1;
 		if (tx == 21 && ty == 7) return -1;
 		if (tx == 23 && ty == 7) return -1;
-		if (tx == 2 && ty == 14) return -1; // Pinchos
-		if (tx == 30 && ty == 14) return -1; //Pinchos
-
+		if (tx == 2 && ty == 14) return -1;  // Pinchos
+		if (tx == 30 && ty == 14) return -1; // Pinchos
 	}
-
 	else if (currentLevel == 4)
 	{
 		if (tx == 1 && ty == 1) return 0;    // Bomba Extra (0)
 		if (tx == 6 && ty == 1) return 4;    // Corazón (4)
-		if (tx == 10 && ty == 9) return 1;   // Fuego / Llama (1)
-		if (tx == 9 && ty == 10) return 9;   // Control Remoto (9)
+		if (tx == 10 && ty == 9) return 4;   // Corazón (4)
+		if (tx == 9 && ty == 10) return 1;   // Fuego (1)
 		if (tx == 30 && ty == 7) return 2;   // Velocidad (2)
-		if (tx == 4 && ty == 8) return -1;    
-		if (tx == 20 && ty == 3) return -1;   // Control Remoto (9)
-		if (tx == 18 && ty == 10) return -1;  // Bomba Extra (0)
+		if (tx == 4 && ty == 8) return -1;
+		if (tx == 20 && ty == 3) return -1;
+		if (tx == 18 && ty == 10) return -1;
 	}
 
 	return -1;

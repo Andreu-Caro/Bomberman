@@ -95,6 +95,16 @@ private:
 	Texture platformTexture;
 	Sprite* platformSprite;
 	Boss* boss;
+
+	enum PlatformState {
+		PLAT_HORIZONTAL,         // Horizontal y sólida
+		PLAT_TURNING_VERTICAL,   // Rotando hacia vertical
+		PLAT_VERTICAL            // Abierta fija en vertical (no vuelve a cerrarse)
+	};
+
+	PlatformState platformState;
+	float platformAngle;
+	float platformDir;
 };
 
 #endif // _SCENE_INCLUDE
