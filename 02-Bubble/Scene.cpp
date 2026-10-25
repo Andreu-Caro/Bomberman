@@ -552,39 +552,64 @@ void Scene::update(int deltaTime)
 	player->update(deltaTime);
 
 	// LÓGICA DE LA PLATAFORMA ROTATORIA (NIVELES 2, 3 Y 4)
+	static float platformDir = 1.0f; // 1.0f: Horario (+90°), -1.0f: Antihorario (-90°)
+
 	if ((currentLevel == 2 || currentLevel == 3 || currentLevel == 4) && player != NULL && !player->isDying())
 	{
 		glm::vec2 pPos = player->getCollisionPos();
 		glm::vec2 pSize = player->getCollisionSize();
 		int tileSize = map->getTileSize();
 
-		glm::vec2 platPos = (currentLevel == 2) ? glm::vec2(5 * tileSize, 14 * tileSize) : glm::vec2(17 * tileSize, 5 * tileSize);
-		glm::vec2 platSize = glm::vec2(64.0f, 32.0f);
+		glm::vec2 platPos;
+		glm::vec2 platSize;
 
-		// Sólida mientras esté inclinada a menos de 45°
-		if (platformAngle < 45.0f)
+		if (currentLevel == 2)
+		{
+			platPos = glm::vec2(5 * tileSize, 14 * tileSize);
+			platSize = glm::vec2(64.0f, 32.0f);
+		}
+		else // Niveles 3 y 4
+		{
+			platPos = glm::vec2(17 * tileSize, 5 * tileSize);
+			platSize = glm::vec2(64.0f, 32.0f);
+		}
+
+		// 1. Detectar si el jugador la toca mientras esté plana (ángulo < 45°)
+		if (std::abs(platformAngle) < 45.0f)
 		{
 			bool alignsX = (pPos.x + pSize.x > platPos.x) && (pPos.x < platPos.x + platSize.x);
-			bool touchesTopY = (pPos.y + pSize.y >= platPos.y) && (pPos.y + pSize.y <= platPos.y + 12.0f);
+			float feetY = pPos.y + pSize.y;
+			bool touchesTopY = (feetY >= platPos.y) && (feetY <= platPos.y + 12.0f);
 
 			if (alignsX && touchesTopY)
 			{
-				player->setPosition(glm::vec2(player->getPosition().x, platPos.y - pSize.y));
-
 				if (platformState == PLAT_HORIZONTAL)
 				{
+					// Calcular centro para decidir el sentido de giro
+					float playerCenterX = pPos.x + pSize.x / 2.0f;
+					float platformCenterX = platPos.x + platSize.x / 2.0f;
+
+					// Toca a la izquierda -> Giro Antihorario (-1)
+					// Toca a la derecha -> Giro Horario (+1)
+					platformDir = (playerCenterX < platformCenterX) ? -1.0f : 1.0f;
 					platformState = PLAT_TURNING_VERTICAL;
 				}
 			}
 		}
 
-		// Animación de rotación a 90° (permanece vertical fija)
+		// 2. Animación de rotación según la dirección elegida
 		if (platformState == PLAT_TURNING_VERTICAL)
 		{
-			platformAngle += 180.0f * (float(deltaTime) / 1000.0f);
-			if (platformAngle >= 90.0f)
+			platformAngle += platformDir * 180.0f * (float(deltaTime) / 1000.0f);
+
+			if (platformDir > 0.0f && platformAngle >= 90.0f)
 			{
 				platformAngle = 90.0f;
+				platformState = PLAT_VERTICAL;
+			}
+			else if (platformDir < 0.0f && platformAngle <= -90.0f)
+			{
+				platformAngle = -90.0f;
 				platformState = PLAT_VERTICAL;
 			}
 		}
@@ -1133,12 +1158,24 @@ void Scene::render()
 	// 1. Mapa de baldosas
 	map->render();
 
-	// 2. Renderizar Plataforma Rosa (Niveles 2, 3 y 4 con rotación)
+	// 2. Renderizar Plataforma Rosa (Niveles 2, 3 y 4)
 	if (currentLevel == 2 || currentLevel == 3 || currentLevel == 4)
 	{
 		int tileSize = map->getTileSize();
-		glm::vec2 platPos = (currentLevel == 2) ? glm::vec2(5 * tileSize, 14 * tileSize) : glm::vec2(17 * tileSize, 5 * tileSize);
-		glm::vec2 platSize = (currentLevel == 2) ? glm::vec2(64.0f, 32.0f) : glm::vec2(64.0f, 32.0f);
+		glm::vec2 platPos;
+		glm::vec2 platSize;
+
+		if (currentLevel == 2)
+		{
+			platPos = glm::vec2(5 * tileSize, 14 * tileSize);
+			platSize = glm::vec2(64.0f, 32.0f);
+		}
+		else // Niveles 3 y 4
+		{
+			platPos = glm::vec2(17 * tileSize, 5 * tileSize);
+			platSize = glm::vec2(64.0f, 32.0f);
+		}
+
 		glm::vec2 center = platPos + glm::vec2(platSize.x / 2.0f, platSize.y / 2.0f);
 
 		glm::mat4 platModelview = glm::mat4(1.0f);
@@ -1156,7 +1193,7 @@ void Scene::render()
 		glDrawArrays(GL_TRIANGLES, 0, 6);
 		glBindVertexArray(0);
 
-		// Restaurar modelview neutro para las siguientes entidades
+		// Restaurar modelview
 		modelview = glm::mat4(1.0f);
 		texProgram.setUniformMatrix4f("modelview", modelview);
 	}

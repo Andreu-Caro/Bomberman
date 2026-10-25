@@ -104,7 +104,6 @@ private:
 
 	PlatformState platformState;
 	float platformAngle;
-	float platformDir;
 };
 
 #endif // _SCENE_INCLUDE
