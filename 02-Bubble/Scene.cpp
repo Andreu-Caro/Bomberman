@@ -1249,14 +1249,19 @@ void Scene::render()
 	int remainingEnemies = 0;
 	if (player != NULL)
 	{
-		for (size_t i = 0; i < enemies.size(); ++i)
-			if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
+		if (currentLevel != 5) {
+			for (size_t i = 0; i < enemies.size(); ++i)
+				if (enemies[i] != NULL && enemies[i]->isAlive()) remainingEnemies++;
 
-		for (size_t i = 0; i < enemyAirs.size(); ++i)
-			if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) remainingEnemies++;
+			for (size_t i = 0; i < enemyAirs.size(); ++i)
+				if (enemyAirs[i] != NULL && enemyAirs[i]->isAlive()) remainingEnemies++;
 
-		for (size_t i = 0; i < enemyChasers.size(); ++i)
-			if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) remainingEnemies++;
+			for (size_t i = 0; i < enemyChasers.size(); ++i)
+				if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) remainingEnemies++;
+		}
+		else if (currentLevel == 5 && boss != NULL) {
+			if (boss->isAlive()) remainingEnemies++;
+		}
 
 		float zoom = 2.0f;
 		float viewWidth = SCREEN_WIDTH / zoom;
