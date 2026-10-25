@@ -222,6 +222,10 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	{
 		player->setPosition(glm::vec2(2 * tileSize, 13 * tileSize));
 	}
+	else if (currentLevel == 4)
+	{
+		player->setPosition(glm::vec2(4 * tileSize, 13 * tileSize));
+	}
 	else if (currentLevel == 5)
 	{
 		player->setPosition(glm::vec2(4 * tileSize, 8 * tileSize));
@@ -349,6 +353,46 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e7->setCheckLedges(true);
 		enemies.push_back(e7);
 	}
+	else if (currentLevel == 4)
+	{
+		glm::vec2 platPos = glm::vec2(17 * tileSize, 4 * tileSize);
+		glm::vec2 platSize = glm::vec2(64.0f, 32.0f);
+
+		// 1. Enemigo superior central
+		Enemy* e1 = new Enemy();
+		e1->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 1 * tileSize), texProgram);
+		e1->setTileMap(map);
+		e1->setCheckLedges(true);
+		enemies.push_back(e1);
+
+		// 2. Enemigo pasillo inferior izquierdo
+		Enemy* e2 = new Enemy();
+		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(6 * tileSize, 11 * tileSize), texProgram);
+		e2->setTileMap(map);
+		e2->setCheckLedges(true);
+		enemies.push_back(e2);
+
+		// 3. Enemigo estructura central inferior derecha
+		Enemy* e3 = new Enemy();
+		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(20 * tileSize, 9 * tileSize), texProgram);
+		e3->setTileMap(map);
+		e3->setCheckLedges(true);
+		enemies.push_back(e3);
+
+		// 4. Enemigo saliente superior derecho
+		Enemy* e4 = new Enemy();
+		e4->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(24 * tileSize, 2 * tileSize), texProgram);
+		e4->setTileMap(map);
+		e4->setCheckLedges(true);
+		enemies.push_back(e4);
+
+		// 5. Enemigo pasillo inferior derecho (zona de la puerta)
+		Enemy* e5 = new Enemy();
+		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(27 * tileSize, 10 * tileSize), texProgram);
+		e5->setTileMap(map);
+		e5->setCheckLedges(true);
+		enemies.push_back(e5);
+	}
 	else if (currentLevel == 5) {
 		boss = new Boss();
 		boss->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::vec2(8 * tileSize, 4 * tileSize), texProgram);
@@ -363,6 +407,8 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		if (currentLevel == 2)
 			platformSprite->setPosition(glm::vec2(6 * tileSize, 14.5 * tileSize));
 		else if (currentLevel == 3)
+			platformSprite->setPosition(glm::vec2(18 * tileSize, 5.5 * tileSize));
+		else if (currentLevel == 4)
 			platformSprite->setPosition(glm::vec2(18 * tileSize, 5.5 * tileSize));
 	}
 
@@ -1063,7 +1109,7 @@ void Scene::render()
 	map->render();
 
 	// 2. Plataforma rosa en Nivel 2 y Nivel 3
-	if ((currentLevel == 2 || currentLevel == 3) && platformSprite != NULL)
+	if ((currentLevel == 2 || currentLevel == 3 || currentLevel == 4) && platformSprite != NULL)
 	{
 		platformSprite->render();
 	}
@@ -1257,6 +1303,18 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 		if (tx == 2 && ty == 14) return -1; // Pinchos
 		if (tx == 30 && ty == 14) return -1; //Pinchos
 
+	}
+
+	else if (currentLevel == 4)
+	{
+		if (tx == 1 && ty == 1) return 0;    // Bomba Extra (0)
+		if (tx == 6 && ty == 1) return 4;    // Corazón (4)
+		if (tx == 10 && ty == 9) return 1;   // Fuego / Llama (1)
+		if (tx == 9 && ty == 10) return 9;   // Control Remoto (9)
+		if (tx == 30 && ty == 7) return 2;   // Velocidad (2)
+		if (tx == 4 && ty == 8) return -1;    
+		if (tx == 20 && ty == 3) return -1;   // Control Remoto (9)
+		if (tx == 18 && ty == 10) return -1;  // Bomba Extra (0)
 	}
 
 	return -1;
