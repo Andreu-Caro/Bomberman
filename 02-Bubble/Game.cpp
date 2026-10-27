@@ -54,6 +54,7 @@ bool Game::update(int deltaTime)
 			state = STATE_GAME_OVER;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
 			gameOver.setType(GAMEOVER_TIMEOUT);
+			SoundManager::instance().stopMusic();
 			SoundManager::instance().playSound("sounds/timeover.mp3");
 			SoundManager::instance().setVolume(0.25f);
 		}
@@ -61,6 +62,7 @@ bool Game::update(int deltaTime)
 			state = STATE_GAME_OVER;
 			gameoverTime = 0.0f; // Reiniciamos el temporizador al entrar
 			gameOver.setType(GAMEOVER_NORMAL);
+			SoundManager::instance().stopMusic();
 			SoundManager::instance().playSound("sounds/gameover.mp3");
 			SoundManager::instance().setVolume(0.25f);
 		}

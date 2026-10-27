@@ -39,7 +39,6 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	bPenetrate = false;
 	bRemoteControl = false;
 
-	// Textura de la bomba
 	bombTexture.loadFromFile("images/bomb1.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	bombTexture.setMagFilter(GL_NEAREST);
 	bombTexture.setMinFilter(GL_NEAREST);
@@ -53,7 +52,6 @@ void Bomb::init(const glm::ivec2& tileMapPos, const glm::ivec2& localTilePos, in
 	bombSprite->changeAnimation(TICKING);
 	bombSprite->setPosition(glm::vec2(float(tileMapDispl.x + localPos.x), float(tileMapDispl.y + localPos.y)));
 
-	// Textura de las explosiones
 	explosionTexture.loadFromFile("images/Explosion.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	explosionTexture.setMagFilter(GL_NEAREST);
 	explosionTexture.setMinFilter(GL_NEAREST);
@@ -112,8 +110,6 @@ void Bomb::update(int deltaTime)
 	if (state == BOMB_TICKING)
 	{
 		bombSprite->update(deltaTime);
-
-		// Si NO hay Control Remoto activo, consume tiempo y explota sola
 		if (!bRemoteControl)
 		{
 			timerMs -= deltaTime;

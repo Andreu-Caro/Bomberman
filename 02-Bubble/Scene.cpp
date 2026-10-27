@@ -473,10 +473,10 @@ void Scene::update(int deltaTime)
 		bDropBombPressed = false;
 	}
 
-	// Control remoto ('B')
-	static bool prevB = false;
-	bool keyB = Game::instance().getKey('b') || Game::instance().getKey('B');
-	if (keyB && !prevB && player != NULL && player->hasRemoteControl())
+	// Control remoto ('X')
+	static bool prevX = false;
+	bool keyX = Game::instance().getKey('x') || Game::instance().getKey('X');
+	if (keyX && !prevX && player != NULL && player->hasRemoteControl())
 	{
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
@@ -486,7 +486,7 @@ void Scene::update(int deltaTime)
 			}
 		}
 	}
-	prevB = keyB;
+	prevX = keyX;
 
 	// Tecla K: Eliminar enemigos
 	static bool prevK = false;
@@ -1414,6 +1414,15 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 		if (tx == 4 && ty == 8) return -1;
 		if (tx == 20 && ty == 3) return -1;
 		if (tx == 18 && ty == 10) return -1;
+	}
+	else if (currentLevel == 5)
+	{
+		if (tx == 1 && ty == 7) return 9; // Control Remoto (9)
+		if (tx == 15 && ty == 7) return 4; // Corazón (4)
+		if (tx == 3 && ty == 2) return -1;
+		if (tx == 3 && ty == 3) return 1;  // Fuego (1)
+		if (tx == 12 && ty == 2) return -1;
+		if (tx == 12 && ty == 3) return 0; // Bomba (0)
 	}
 
 	return -1;

@@ -170,7 +170,6 @@ void Player::update(int deltaTime)
 	sprite->update(deltaTime);
 	blinkTimerMs += deltaTime;
 
-	// Si está muriendo, procesar temporizador y bloquear físicas/teclas
 	if (dyingMs > 0)
 	{
 		dyingMs -= deltaTime;
@@ -179,12 +178,11 @@ void Player::update(int deltaTime)
 			dyingMs = 0;
 			bDying = false;
 
-			// REINICIO DE POSICIÓN TRAS LA ANIMACIÓN DE MUERTE
 			if (lives > 0)
 			{
-				posPlayer = spawnPos;             // Reaparece en el spawn
+				posPlayer = spawnPos;             
 				bJumping = false;
-				invulnerableMs = INVULNERABLE_MS; // Invulnerabilidad de protección tras respawn
+				invulnerableMs = INVULNERABLE_MS; 
 				sprite->changeAnimation(STAND_LEFT);
 			}
 		}
@@ -411,15 +409,12 @@ void Player::hit()
 
 void Player::render()
 {
-	// 1. SI ESTÁ MURIENDO: Renderizar SIEMPRE el sprite para ver la animación completa
 	if (dyingMs > 0)
 	{
 		if (sprite != NULL)
 			sprite->render();
 		return;
 	}
-
-	// 2. Parpadeo cuando está en Modo Dios ('G')
 	if (godMode)
 	{
 		if ((blinkTimerMs / 60) % 2 == 0)
@@ -427,8 +422,6 @@ void Player::render()
 			return;
 		}
 	}
-
-	// 3. Parpadeo tras reaparecer o perder escudo de corazón
 	if (invulnerableMs > 0)
 	{
 		if ((blinkTimerMs / 60) % 2 == 0)
@@ -449,7 +442,7 @@ void Player::setTileMap(TileMap* tileMap)
 void Player::setPosition(const glm::vec2& pos)
 {
 	posPlayer = pos;
-	spawnPos = pos; // Guardamos el punto de origen para el respawn
+	spawnPos = pos;
 	if (sprite != NULL)
 	{
 		sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));

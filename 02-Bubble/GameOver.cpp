@@ -101,7 +101,7 @@ void GameOver::update(int deltaTime) {
 			float endY = 180.0f;
 			float currentY = startY + (endY - startY) * progress;
 
-			bombermanSprite->setPosition(glm::vec2(float(240), currentY));
+			bombermanSprite->setPosition(glm::vec2(float(250), currentY));
 
 			if (animTimer >= fallDuration) {
 				bombermanSprite->changeAnimation(1);
