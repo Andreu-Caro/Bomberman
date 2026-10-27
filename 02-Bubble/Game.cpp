@@ -21,6 +21,7 @@ void Game::init()
 	gameOver.init(menuProgram);
 	instructions.init(menuProgram);
 	credits.init(menuProgram);
+	youWin.init(menuProgram);
 	scene.init();
 }
 
@@ -83,6 +84,9 @@ bool Game::update(int deltaTime)
 	case STATE_CREDITS:
 		credits.update(deltaTime);
 		break;
+	case STATE_YOU_WIN:
+		youWin.update(deltaTime);
+		break;
 	}
 
 	return bPlay;
@@ -113,6 +117,10 @@ void Game::render()
 		glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
 		credits.render();
 		break;
+	case STATE_YOU_WIN:
+		glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+		youWin.render();
+		break;
 	}
 }
 
@@ -133,7 +141,7 @@ void Game::keyPressed(int key)
 
 	if (state == STATE_GAME_OVER)
 	{
-		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
+		if (key == GLFW_KEY_ENTER)
 		{
 			state = STATE_MENU;
 			gameoverTime = 0.0f;
@@ -191,7 +199,7 @@ void Game::keyPressed(int key)
 			instructions.moveRight();
 			SoundManager::instance().playSound("sounds/button_scroll.wav");
 		}
-		else if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
+		else if (key == GLFW_KEY_ENTER)
 		{
 			int page = instructions.getCurrentPage();
 			int opt = instructions.getSelectedOption();
@@ -225,10 +233,21 @@ void Game::keyPressed(int key)
 	}
 	if (state == STATE_CREDITS)
 	{
-		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_SPACE)
+		if (key == GLFW_KEY_ENTER)
 		{
 			state = STATE_MENU;
 			SoundManager::instance().playSound("sounds/button_seleccio.wav");
+		}
+		return;
+	}
+	if (state == STATE_YOU_WIN)
+	{
+		if (key == GLFW_KEY_ENTER)
+		{
+			state = STATE_MENU;
+			SoundManager::instance().stopMusic();
+			SoundManager::instance().playMusic("sounds/menu.mp3");
+			SoundManager::instance().setVolume(0.25f);
 		}
 		return;
 	}

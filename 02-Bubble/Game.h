@@ -8,12 +8,13 @@
 #include "GameOver.h"
 #include "Instructions.h"
 #include "Credits.h"
+#include "YouWin.h"
 
 
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
-enum GameState { STATE_MENU, STATE_PLAYING, STATE_INSTRUCTIONS, STATE_CREDITS, STATE_GAME_OVER };
+enum GameState { STATE_MENU, STATE_PLAYING, STATE_INSTRUCTIONS, STATE_CREDITS, STATE_GAME_OVER, STATE_YOU_WIN };
 
 // Game is a singleton (a class with a single instance) that represents our whole application
 
@@ -37,6 +38,7 @@ public:
 	void render();
 	void goToMenu();
 	void goToDead() { state = STATE_GAME_OVER; gameoverTime = 0.0f; }
+	void goToYouWin() { state = STATE_YOU_WIN; youWin.reset(); }
 	
 	// Input callback methods
 	void keyPressed(int key);
@@ -61,6 +63,7 @@ private:
 	ShaderProgram menuProgram;
 	Instructions instructions;
 	Credits credits;
+	YouWin youWin;
 
 };
 

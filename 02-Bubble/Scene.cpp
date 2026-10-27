@@ -593,8 +593,7 @@ void Scene::update(int deltaTime)
 			boss->kill();
 			SoundManager::instance().playSound("sounds/enemy_death.wav");
 			SoundManager::instance().stopMusic();
-			if (transitionState == TRANS_NONE)
-				transitionState = TRANS_FADE_IN;
+			Game::instance().goToYouWin();
 		}
 	}
 	prevK = k;
@@ -1153,8 +1152,11 @@ void Scene::update(int deltaTime)
 				if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->kill();
 
 			SoundManager::instance().stopMusic();
+			Game::instance().goToYouWin();
+			/*
 			if (transitionState == TRANS_NONE)
 				transitionState = TRANS_FADE_IN;
+				*/
 		}
 	}
 
@@ -1271,10 +1273,10 @@ void Scene::render()
 	texProgram.setUniformMatrix4f("modelview", modelview);
 	texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
 
-	// 1. Mapa de baldosas
+	// Mapa de baldosas
 	map->render();
 
-	// 2. Renderizar Plataforma Rosa (Niveles 2, 3 y 4)
+	// Renderizar Plataforma Rosa 
 	if (currentLevel == 2 || currentLevel == 3 || currentLevel == 4)
 	{
 		int tileSize = map->getTileSize();
@@ -1314,10 +1316,9 @@ void Scene::render()
 		texProgram.setUniformMatrix4f("modelview", modelview);
 	}
 
-	// 3. Renderizar Aro Energético (en el mundo del juego, sobre casillas 8,7 y 9,7)
+	// Renderizar Aro Energético
 	if (currentLevel == 4 && bRingActive)
 	{
-		// Cambia de frame cada 150 ms para dar la sensación de movimiento
 		int currentFrame = (ringTimerMs / 150) % 2;
 
 		if (currentFrame == 0 && ringSprite1 != NULL)
@@ -1330,7 +1331,7 @@ void Scene::render()
 		}
 	}
 
-	// 4. Renderizar Pinchos
+	// Renderizar Pinchos
 	for (size_t i = 0; i < spikeSprites.size(); ++i)
 	{
 		if (spikeSprites[i] != NULL)
@@ -1342,7 +1343,7 @@ void Scene::render()
 		boss->render();
 	}
 
-	// 5. Powerups, bombas, enemigos y jugador
+	// Powerups, bombas, enemigos y jugador
 	for (size_t i = 0; i < powerups.size(); ++i)
 		if (powerups[i] != NULL) powerups[i]->render();
 
@@ -1360,7 +1361,7 @@ void Scene::render()
 
 	if (player != NULL) player->render();
 
-	// 6. MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA (BLOQUE 24)
+	// MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA
 	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL && currentLevel != 5)
 	{
 		if ((exitBlinkTimerMs / 100) % 2 == 0)
@@ -1377,7 +1378,7 @@ void Scene::render()
 		}
 	}
 
-	// 7. HUD (Interfaz de usuario)
+	// HUD (Interfaz de usuario)
 	int remainingEnemies = 0;
 	if (player != NULL)
 	{
@@ -1411,7 +1412,7 @@ void Scene::render()
 		);
 	}
 
-	// 8. Transición a blanco entre niveles
+	// Transición a blanco entre niveles
 	// --- DIBUJAR PANTALLA ESTÁTICA DEL ÁREA ---
 	if (transitionState == TRANS_SHOW_AREA || transitionState == TRANS_FADE_TO_WHITE_2)
 	{
