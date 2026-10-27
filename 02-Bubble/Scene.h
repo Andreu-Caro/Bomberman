@@ -104,6 +104,12 @@ private:
 
 	PlatformState platformState;
 	float platformAngle;
+
+
+	Texture ringTexture1, ringTexture2;
+	Sprite* ringSprite1, * ringSprite2;
+	int ringTimerMs;
+	bool bRingActive;
 };
 
 #endif // _SCENE_INCLUDE

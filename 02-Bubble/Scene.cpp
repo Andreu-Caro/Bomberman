@@ -400,6 +400,42 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		SoundManager::instance().setVolume(0.1f);
 	}
 
+	// LIMPIEZA DE SPRITES DEL ARO AL CARGAR NIVEL
+	if (ringSprite1 != NULL) { delete ringSprite1; ringSprite1 = NULL; }
+	if (ringSprite2 != NULL) { delete ringSprite2; ringSprite2 = NULL; }
+
+	ringTimerMs = 0;
+	bRingActive = false;
+
+	// CARGA DEL ARO ENERGÉTICO (SOLO EN EL NIVEL 4)
+	if (currentLevel == 4)
+	{
+		ringTexture1.loadFromFile("images/aro1.png", TEXTURE_PIXEL_FORMAT_RGBA);
+		ringTexture1.setMinFilter(GL_NEAREST);
+		ringTexture1.setMagFilter(GL_NEAREST);
+
+		ringTexture2.loadFromFile("images/aro2.png", TEXTURE_PIXEL_FORMAT_RGBA);
+		ringTexture2.setMinFilter(GL_NEAREST);
+		ringTexture2.setMagFilter(GL_NEAREST);
+
+		// Sprite Frame 1
+		ringSprite1 = Sprite::createSprite(glm::ivec2(2 * tileSize, tileSize), glm::vec2(1.0f, 1.0f), &ringTexture1, &texProgram);
+		ringSprite1->setNumberAnimations(1);
+		ringSprite1->addKeyframe(0, glm::vec2(0.0f, 0.0f));
+		ringSprite1->changeAnimation(0);
+		ringSprite1->setPosition(glm::vec2(float(SCREEN_X + 9 * tileSize), float(SCREEN_Y + 7 * tileSize)));
+
+		// Sprite Frame 2
+		ringSprite2 = Sprite::createSprite(glm::ivec2(2 * tileSize, tileSize), glm::vec2(1.0f, 1.0f), &ringTexture2, &texProgram);
+		ringSprite2->setNumberAnimations(1);
+		ringSprite2->addKeyframe(0, glm::vec2(0.0f, 0.0f));
+		ringSprite2->changeAnimation(0);
+		ringSprite2->setPosition(glm::vec2(float(SCREEN_X + 9 * tileSize), float(SCREEN_Y + 7 * tileSize)));
+
+		bRingActive = true;
+	}
+
+
 	currentTime = 0.0f;
 	timeRemainingMs = 240000;
 	bDropBombPressed = false;
@@ -1084,6 +1120,36 @@ void Scene::update(int deltaTime)
 		}
 	}
 
+	// --- LÓGICA DEL ARO ENERGÉTICO (SOLO EN NIVEL 4) ---
+	if (currentLevel == 4)
+	{
+		ringTimerMs += deltaTime;
+
+		// Activo durante los primeros 3000ms de cada ciclo de 6000ms
+		bRingActive = (ringTimerMs % 6000) < 3000;
+
+		if (bRingActive)
+		{
+			// Colisión del jugador contra la zona del aro (casillas 8,7 y 9,7)
+			if (player != NULL && !player->isDying())
+			{
+				int tileSize = map->getTileSize();
+				glm::vec2 ringPos = glm::vec2(9 * tileSize, 7 * tileSize);
+				glm::vec2 ringSize = glm::vec2(2 * tileSize, tileSize);
+
+				if (checkAABBCollision(player->getCollisionPos(), player->getCollisionSize(), ringPos, ringSize))
+				{
+					player->hit();
+				}
+			}
+		}
+	}
+	else
+	{
+		bRingActive = false;
+	}
+
+
 	updateCamera();
 }
 
@@ -1210,7 +1276,23 @@ void Scene::render()
 		texProgram.setUniformMatrix4f("modelview", modelview);
 	}
 
-	// 3. Renderizar Pinchos
+	// 3. Renderizar Aro Energético (en el mundo del juego, sobre casillas 8,7 y 9,7)
+	if (currentLevel == 4 && bRingActive)
+	{
+		// Cambia de frame cada 150 ms para dar la sensación de movimiento
+		int currentFrame = (ringTimerMs / 150) % 2;
+
+		if (currentFrame == 0 && ringSprite1 != NULL)
+		{
+			ringSprite1->render();
+		}
+		else if (currentFrame == 1 && ringSprite2 != NULL)
+		{
+			ringSprite2->render();
+		}
+	}
+
+	// 4. Renderizar Pinchos
 	for (size_t i = 0; i < spikeSprites.size(); ++i)
 	{
 		if (spikeSprites[i] != NULL)
@@ -1222,7 +1304,7 @@ void Scene::render()
 		boss->render();
 	}
 
-	// 4. Powerups, bombas, enemigos y jugador
+	// 5. Powerups, bombas, enemigos y jugador
 	for (size_t i = 0; i < powerups.size(); ++i)
 		if (powerups[i] != NULL) powerups[i]->render();
 
@@ -1240,7 +1322,7 @@ void Scene::render()
 
 	if (player != NULL) player->render();
 
-	// MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA (BLOQUE 24)
+	// 6. MOSTRAR CARTEL EXIT! EN EL CENTRO DE LA PANTALLA HASTA TOCAR LA PUERTA (BLOQUE 24)
 	if (bDoorOpened && !bTouchingDoor && exitSprite != NULL && currentLevel != 5)
 	{
 		if ((exitBlinkTimerMs / 100) % 2 == 0)
@@ -1257,7 +1339,7 @@ void Scene::render()
 		}
 	}
 
-	// HUD
+	// 7. HUD (Interfaz de usuario)
 	int remainingEnemies = 0;
 	if (player != NULL)
 	{
@@ -1291,7 +1373,7 @@ void Scene::render()
 		);
 	}
 
-	// Transicion a blanco
+	// 8. Transición a blanco entre niveles
 	if (transitionState != TRANS_NONE && fadeAlpha > 0.0f)
 	{
 		glEnable(GL_BLEND);
