@@ -464,19 +464,57 @@ void Scene::update(int deltaTime)
 {
 	exitBlinkTimerMs += deltaTime;
 
-	// Transicion de pantalla
-	if (transitionState == TRANS_FADE_IN)
+	// --- SECUENCIA DE TRANSICIÓN ENTRE NIVELES ---
+	if (transitionState == TRANS_FADE_TO_WHITE_1)
 	{
+		fadeAlpha += deltaTime / 800.0f; // Duración de subida a blanco (~0.8s)
+		if (fadeAlpha >= 1.0f)
+		{
+			fadeAlpha = 1.0f;
+
+			// Cargar la imagen del área correspondiente al siguiente nivel
+			int nextLevelNum = currentLevel + 1;
+			std::string areaPath = "images/area" + std::to_string(nextLevelNum) + ".png";
+			areaTexture.loadFromFile(areaPath, TEXTURE_PIXEL_FORMAT_RGBA);
+			areaTexture.setMinFilter(GL_NEAREST);
+			areaTexture.setMagFilter(GL_NEAREST);
+
+			areaTimerMs = 2000; // Tiempo que permanece visible la imagen (2 segundos)
+			transitionState = TRANS_SHOW_AREA;
+		}
+	}
+	else if (transitionState == TRANS_SHOW_AREA)
+	{
+		// El blanco se desvanece dejando ver la pantalla del área
+		if (fadeAlpha > 0.0f)
+		{
+			fadeAlpha -= deltaTime / 800.0f;
+			if (fadeAlpha < 0.0f) fadeAlpha = 0.0f;
+		}
+		else
+		{
+			// Temporizador para mantener la imagen estática visible
+			areaTimerMs -= deltaTime;
+			if (areaTimerMs <= 0)
+			{
+				transitionState = TRANS_FADE_TO_WHITE_2;
+			}
+		}
+	}
+	else if (transitionState == TRANS_FADE_TO_WHITE_2)
+	{
+		// Fundido a blanco desde la imagen del área
 		fadeAlpha += deltaTime / 800.0f;
 		if (fadeAlpha >= 1.0f)
 		{
 			fadeAlpha = 1.0f;
-			nextLevel();
-			transitionState = TRANS_FADE_OUT;
+			nextLevel(); // Carga el nuevo nivel y reubica al jugador por detrás
+			transitionState = TRANS_FADE_TO_GAME;
 		}
 	}
-	else if (transitionState == TRANS_FADE_OUT)
+	else if (transitionState == TRANS_FADE_TO_GAME)
 	{
+		// El blanco se desvanece revelando el nuevo nivel cargado
 		fadeAlpha -= deltaTime / 800.0f;
 		if (fadeAlpha <= 0.0f)
 		{
@@ -1374,6 +1412,34 @@ void Scene::render()
 	}
 
 	// 8. Transición a blanco entre niveles
+	// --- DIBUJAR PANTALLA ESTÁTICA DEL ÁREA ---
+	if (transitionState == TRANS_SHOW_AREA || transitionState == TRANS_FADE_TO_WHITE_2)
+	{
+		texProgram.use();
+
+		float zoom = 2.0f;
+		float viewWidth = SCREEN_WIDTH / zoom;
+		float viewHeight = SCREEN_HEIGHT / zoom;
+
+		glm::mat4 orthoProj = glm::ortho(cameraPos.x, cameraPos.x + viewWidth, cameraPos.y + viewHeight, cameraPos.y);
+		texProgram.setUniformMatrix4f("projection", orthoProj);
+
+		glm::mat4 overlayModelview = glm::translate(glm::mat4(1.0f), glm::vec3(cameraPos.x, cameraPos.y, 0.0f));
+		overlayModelview = glm::scale(overlayModelview, glm::vec3(viewWidth, viewHeight, 1.0f));
+
+		texProgram.setUniformMatrix4f("modelview", overlayModelview);
+		texProgram.setUniform4f("color", 1.0f, 1.0f, 1.0f, 1.0f);
+		texProgram.setUniform2f("texCoordDispl", 0.f, 0.f);
+
+		glActiveTexture(GL_TEXTURE0);
+		areaTexture.use();
+
+		glBindVertexArray(quadVAO);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+		glBindVertexArray(0);
+	}
+
+	// --- OVERLAY DE TRANSICIÓN EN BLANCO ---
 	if (transitionState != TRANS_NONE && fadeAlpha > 0.0f)
 	{
 		glEnable(GL_BLEND);
