@@ -1,0 +1,47 @@
+Andreu Percy Caro Huamani   -- L11
+Anna Campderros Gallardo    -- L
+
+Funcionalitats implementades
+- Estructura de 4 pantalles: Menu principal, jugar, instruccions i credits
+- 5 nivells del primer mon del Pocket Bomberman original, cal eliminar a tots els enemics per obrir la porta i superar el nivel (a excepcio de l'ultim on esta el boss)
+- El Bomberman es pot moure d'esquerra a dreta i saltar plataformes incloses les bombes que ell deixa
+- Existeixen tres enemics diferents:
+	-Enemic terrestre: Nomes va d'esquerra a dreta lentament
+	-Enemic aeri: Va en diagonal de forma random i es despres de uns segons es queda aturat per despres anar a una altre direccio, pot estar en mig dels blocs
+	-Enemic perseguidor: Va donant salts d'esquerra a dreta fins que trobi un obstacle. Si el bomberman esta a prop seu perseguirá al personatge augmentant la seva velocita fins que es mori o es sorti del rang
+- Una vegada que perd les tres vides o el temps establert (4 minutos) s'acabi sortira una animacio i tornara al menú
+- Les bombes son deixades per el bomberman amb la tecla "Z" que poden matar als enemics i al mateix bomberman
+- Existeixen arbustos que son destructibles per les bombes i que en algunes d'elles poden deixar un powerup
+- Els powerups implementats son els seguents:
+	- Bomb up: Augmenta la quantitat de bombes que es poden posar. Limit de 8 
+	- Fire up: Augmenta la potencia d'explosio de les bombes. Limit 8
+	- Speed up: Augmenta la velocitat de moviment
+	- Heart: Obtens invencibilitat, pots rebre un atac sense perdre vida
+	- Clogs: Disminueix la velocitat de moviment
+	- Remote Control: Pots explotar la bomba de forma remota
+- Existeix una interficie grafica on el veu el temps limit, les vides, els enemics, les bombes que pot colocar i la mida de l'explosio
+- L'ultim nivel, el boss, es el mateix del joc original amb petits canvis:
+	- Es mante la dinámica que es mou cap a una direccio i dispari projectils de forma diagonal, aquestes poden matar al bomberman
+	- El boss mante les 5 vides i si una bomba logra impactar aquest tornara al seu lloc d'origen
+	- Quan el boss te 3 vides deixara uns enemics aeris
+	- Quan el boss te 2 vides deixara uns enemics terrestres
+	- Quan el boss te 1 vida deixara uns enemics perseguidors
+	- No fa falta matar a tots els enemics, amb matar el boss es supera el nivel
+- Existeixen tecles especials que permeten debugar o saltar el contingut:
+	- God mode (G): Permet ser invulnerable
+	- Kill enemies (K): Permet eliminar tots els enemics de la zona (en l'ultim nivell mata instantaneament al boss)
+	- Select levels (1,2,3,4,5): Permet seleccionar un dels nivells implementats
+- Es va aplicar diferents musiques de Fons del joc original i algunes d'un altre joc, tambe presenta efectes especials del mateix joc original
+- Presenta interactivitat amb les entitats del joc com la forma de morir respecte les vides, les animacions de gameover
+
+Instruccions del joc
+Arrow Up                  -               Saltar
+Arrow Left / Right        -               Caminar
+Key Z                     -               Colocar bomba
+Key X                     -               Explosion remota
+Enter / Key Z             -               Aceptar
+ESC                       -               Salir
+Key G                     -                God Mode
+Key K                     -                Eliminar todo
+Key 1/2/3/4/5             -                Seleccionar nivel
+
