@@ -525,7 +525,7 @@ void Scene::update(int deltaTime)
 
 	currentTime += deltaTime;
 
-	if (timeRemainingMs > 0)
+	if (timeRemainingMs > 0 && player != NULL && !player->isDying())
 	{
 		timeRemainingMs -= deltaTime;
 		if (timeRemainingMs < 0) timeRemainingMs = 0;
