@@ -472,15 +472,21 @@ void Scene::update(int deltaTime)
 		{
 			fadeAlpha = 1.0f;
 
-			// Cargar la imagen del área correspondiente al siguiente nivel
-			int nextLevelNum = currentLevel + 1;
-			std::string areaPath = "images/area" + std::to_string(nextLevelNum) + ".png";
-			areaTexture.loadFromFile(areaPath, TEXTURE_PIXEL_FORMAT_RGBA);
-			areaTexture.setMinFilter(GL_NEAREST);
-			areaTexture.setMagFilter(GL_NEAREST);
+			if (currentLevel == 5) {
+				Game::instance().goToYouWin();
+				transitionState = TRANS_NONE;
+			}
+			else {
+				// Cargar la imagen del área correspondiente al siguiente nivel
+				int nextLevelNum = currentLevel + 1;
+				std::string areaPath = "images/area" + std::to_string(nextLevelNum) + ".png";
+				areaTexture.loadFromFile(areaPath, TEXTURE_PIXEL_FORMAT_RGBA);
+				areaTexture.setMinFilter(GL_NEAREST);
+				areaTexture.setMagFilter(GL_NEAREST);
 
-			areaTimerMs = 2000; // Tiempo que permanece visible la imagen (2 segundos)
-			transitionState = TRANS_SHOW_AREA;
+				areaTimerMs = 2000; // Tiempo que permanece visible la imagen (2 segundos)
+				transitionState = TRANS_SHOW_AREA;
+			}
 		}
 	}
 	else if (transitionState == TRANS_SHOW_AREA)
@@ -593,7 +599,8 @@ void Scene::update(int deltaTime)
 			boss->kill();
 			SoundManager::instance().playSound("sounds/enemy_death.wav");
 			SoundManager::instance().stopMusic();
-			Game::instance().goToYouWin();
+			if (transitionState == TRANS_NONE)
+				transitionState = TRANS_FADE_IN;
 		}
 	}
 	prevK = k;
@@ -617,6 +624,11 @@ void Scene::update(int deltaTime)
 		if (keyState && !prevNumKeys[i])
 		{
 			int targetLevel = i + 1;
+			if (currentLevel == 5 && targetLevel != 5) {
+				SoundManager::instance().stopMusic();
+				SoundManager::instance().playMusic("sounds/bamboo.mp3");
+				SoundManager::instance().setVolume(0.1f);
+			}
 			loadLevel(targetLevel, false);
 		}
 		prevNumKeys[i] = keyState;
@@ -1152,11 +1164,8 @@ void Scene::update(int deltaTime)
 				if (enemyChasers[i] != NULL && enemyChasers[i]->isAlive()) enemyChasers[i]->kill();
 
 			SoundManager::instance().stopMusic();
-			Game::instance().goToYouWin();
-			/*
 			if (transitionState == TRANS_NONE)
 				transitionState = TRANS_FADE_IN;
-				*/
 		}
 	}
 
