@@ -39,6 +39,7 @@ public:
 	void setLives(int l) { lives = l; }
 	int getLives() const { return lives; }
 	void resetLives() { lives = 2; invulnerableMs = 0; dyingMs = 0; }
+	void setFrozen(bool frozen, int animId = -1);
 
 	void applyPowerUp(int type);
 
@@ -58,7 +59,7 @@ private:
 	bool collisionWithBomb(const glm::vec2& position);
 
 	glm::ivec2 tileMapDispl, posPlayer;
-	glm::vec2 spawnPos; // Posición de reaparición tras morir
+	glm::vec2 spawnPos;
 	bool bJumping;
 	int jumpAngle, startY;
 
@@ -74,6 +75,7 @@ private:
 	int dyingMs;
 	int stepTimer;
 	int blinkTimerMs;
+	bool bFrozen;
 
 	bool prevSpace, prevG;
 	bool bombRequest;

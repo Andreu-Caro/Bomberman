@@ -239,6 +239,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 
 	player->setTileMap(map);
 	player->setBombs(&bombs);
+	player->setFrozen(false);
 
 	// CARGA DE ENEMIGOS SEGÚN NIVEL
 	if (currentLevel == 1)
@@ -556,7 +557,7 @@ void Scene::update(int deltaTime)
 	// Control remoto ('X')
 	static bool prevX = false;
 	bool keyX = Game::instance().getKey('x') || Game::instance().getKey('X');
-	if (keyX && !prevX && player != NULL && player->hasRemoteControl())
+	if (keyX && !prevX && player != NULL && player->hasRemoteControl() && !player->isDying())
 	{
 		for (size_t i = 0; i < bombs.size(); ++i)
 		{
@@ -1056,6 +1057,8 @@ void Scene::update(int deltaTime)
 			int maxTileY = std::min(mapSize.y - 1, int(doorCheckPos.y + doorCheckSize.y) / tileSize);
 
 			bool touching = false;
+			int doorTileX = -1;
+			int doorTileY = -1;
 			for (int ty = minTileY; ty <= maxTileY; ++ty)
 			{
 				for (int tx = minTileX; tx <= maxTileX; ++tx)
@@ -1064,6 +1067,8 @@ void Scene::update(int deltaTime)
 					if (tile == 4 || tile == 24)
 					{
 						touching = true;
+						doorTileX = tx;
+						doorTileY = ty;
 						break;
 					}
 				}
@@ -1074,10 +1079,19 @@ void Scene::update(int deltaTime)
 
 			if (touching)
 			{
-				doorContactTimeMs += deltaTime;
-				if (doorContactTimeMs >= 3000 && transitionState == TRANS_NONE)
+				glm::vec2 playerCenter = playerPos + playerSize * 0.5f;
+				glm::vec2 doorCenter = glm::vec2(doorTileX * tileSize + tileSize * 0.5f, doorTileY * tileSize + tileSize * 0.5f);
+
+				bool isDeepInside = abs(playerCenter.x - doorCenter.x) < 8.0f && abs(playerCenter.y - doorCenter.y) < 8.0f;
+
+				if (isDeepInside)
 				{
-					transitionState = TRANS_FADE_IN;
+					player->setFrozen(true, 1);
+					doorContactTimeMs += deltaTime;
+					if (doorContactTimeMs >= 3000 && transitionState == TRANS_NONE)
+					{
+						transitionState = TRANS_FADE_IN;
+					}
 				}
 			}
 			else

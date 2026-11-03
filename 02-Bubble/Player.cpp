@@ -17,7 +17,7 @@
 
 enum PlayerAnims
 {
-	STAND_LEFT, STAND_RIGHT, MOVE_LEFT, MOVE_RIGHT, JUMP_LEFT, JUMP_RIGHT, HIT_BALLS, DEATH_FINAL
+	STAND_LEFT, STAND_RIGHT, MOVE_LEFT, MOVE_RIGHT, JUMP_LEFT, JUMP_RIGHT, HIT_BALLS, DEATH_FINAL, WIN_STAND
 };
 
 Player::Player()
@@ -38,6 +38,7 @@ Player::Player()
 	godMode = false;
 	invulnerableMs = 0;
 	dyingMs = 0;
+	bFrozen = false;
 }
 
 Player::~Player()
@@ -66,13 +67,14 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	prevSpace = false;
 	prevG = false;
 	bombRequest = false;
+	bFrozen = false;
 
 	spritesheet.loadFromFile("images/Bomberman.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	spritesheet.setMinFilter(GL_NEAREST);
 	spritesheet.setMagFilter(GL_NEAREST);
 
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(1.0f / 4.0f, 1.0f / 7.0f), &spritesheet, &shaderProgram);
-	sprite->setNumberAnimations(8);
+	sprite->setNumberAnimations(9);
 
 	float unitX = 1.0f / 4.0f;
 	float unitY = 1.0f / 7.0f;
@@ -115,6 +117,10 @@ void Player::init(const glm::ivec2& tileMapPos, ShaderProgram& shaderProgram)
 	sprite->setAnimationSpeed(DEATH_FINAL, 4);
 	sprite->addKeyframe(DEATH_FINAL, glm::vec2(3.0f * unitX, 3.0f * unitY));
 	sprite->addKeyframe(DEATH_FINAL, glm::vec2(3.0f * unitX, 4.0f * unitY));
+
+	// WIN_STAND
+	sprite->setAnimationSpeed(WIN_STAND, 1);
+	sprite->addKeyframe(WIN_STAND, glm::vec2(2.0f * unitX, 3.0f * unitY));
 
 	sprite->changeAnimation(STAND_LEFT);
 	tileMapDispl = tileMapPos;
@@ -169,6 +175,12 @@ void Player::update(int deltaTime)
 {
 	sprite->update(deltaTime);
 	blinkTimerMs += deltaTime;
+
+	if (bFrozen)
+	{
+		sprite->setPosition(glm::vec2(float(tileMapDispl.x + posPlayer.x), float(tileMapDispl.y + posPlayer.y)));
+		return;
+	}
 
 	if (dyingMs > 0)
 	{
@@ -480,5 +492,14 @@ void Player::applyPowerUp(int type)
 
 	default:
 		break;
+	}
+}
+
+void Player::setFrozen(bool frozen, int animId)
+{
+	bFrozen = frozen;
+	if (frozen && animId != -1)
+	{
+		sprite->changeAnimation(WIN_STAND);
 	}
 }
