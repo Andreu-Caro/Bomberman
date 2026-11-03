@@ -40,6 +40,7 @@ public:
 	int getLives() const { return lives; }
 	void resetLives() { lives = 2; invulnerableMs = 0; dyingMs = 0; }
 	void setFrozen(bool frozen, int animId = -1);
+	bool isFrozen() const { return bFrozen; }
 
 	void applyPowerUp(int type);
 

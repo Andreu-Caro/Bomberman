@@ -5,6 +5,7 @@
 #include "TileMap.h"
 #include <vector>
 #include "Bomb.h"
+#include "BombCollision.h"
 
 enum EnemyAnims
 {
@@ -24,7 +25,7 @@ public:
 	void render();
 
 	void setTileMap(TileMap* tileMap) { map = tileMap; }
-	void setCheckLedges(bool check) { bCheckLedges = check; } // Si es true, da la vuelta en los bordes
+	void setCheckLedges(bool check) { bCheckLedges = check; }
 	void setBombs(vector<Bomb*>* bombs);
 
 	glm::ivec2 getPosition() const { return posEnemy; }

@@ -20,7 +20,6 @@ void HUD::init(ShaderProgram& shaderProgram)
 {
 	program = &shaderProgram;
 
-	// 1. Hoja de sprites (112x48 px -> Rejilla 7 col x 3 filas)
 	hudTexture.loadFromFile("images/hud_sprites.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	hudTexture.setMagFilter(GL_NEAREST);
 	hudTexture.setMinFilter(GL_NEAREST);
@@ -41,7 +40,6 @@ void HUD::init(ShaderProgram& shaderProgram)
 		}
 	}
 
-	// 2. Fondo rosa (barra_hud.png)
 	bgTexture.loadFromFile("images/barra_hud.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	bgTexture.setMagFilter(GL_NEAREST);
 	bgTexture.setMinFilter(GL_NEAREST);
@@ -100,36 +98,36 @@ void HUD::render(int timeRemainingMs, int lives, bool hasHeart, int remainingEne
 	float startX = std::max(0.0f, (viewWidth - totalWidth) / 2.0f);
 	float currX = startX;
 
-	// --- 1. TIEMPO (MM:SS) ---
+	// --- TIEMPO (MM:SS) ---
 	int totalSeconds = std::max(0, timeRemainingMs / 1000);
 	int minutes = totalSeconds / 60;
 	int seconds = totalSeconds % 60;
 
-	renderTile(0, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap; // Reloj (Col 0)
+	renderTile(0, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap;
 	renderDigit(minutes / 10, glm::vec2(currX, hudY)); currX += digitToDigitGap;
 	renderDigit(minutes % 10, glm::vec2(currX, hudY)); currX += digitToDigitGap;
-	renderTile(1, 0, glm::vec2(currX, hudY)); currX += digitToDigitGap; // Dos Puntos : (Col 1)
+	renderTile(1, 0, glm::vec2(currX, hudY)); currX += digitToDigitGap;
 	renderDigit(seconds / 10, glm::vec2(currX, hudY)); currX += digitToDigitGap;
 	renderDigit(seconds % 10, glm::vec2(currX, hudY)); currX += groupGap;
 
-	// --- 2. VIDAS (Si tiene Corazón -> Col 2, sino Cabeza -> Col 6) ---
+	// --- VIDAS ---
 	int livesIconCol = hasHeart ? 2 : 6;
 	renderTile(livesIconCol, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap;
 	renderDigit(std::max(0, lives) % 10, glm::vec2(currX, hudY)); currX += groupGap;
 
-	// --- 3. ENEMIGOS RESTANTES (T) ---
-	renderTile(4, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap; // T (Col 4)
+	// --- ENEMIGOS RESTANTES (T) ---
+	renderTile(4, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap;
 	if (remainingEnemies >= 10)
 	{
 		renderDigit((remainingEnemies / 10) % 10, glm::vec2(currX, hudY)); currX += digitToDigitGap;
 	}
 	renderDigit(remainingEnemies % 10, glm::vec2(currX, hudY)); currX += groupGap;
 
-	// --- 4. CAPACIDAD DE BOMBAS (Bomb Up) ---
-	renderTile(5, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap; // Bomba (Col 5)
+	// --- CAPACIDAD DE BOMBAS (Bomb Up) ---
+	renderTile(5, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap;
 	renderDigit(std::max(0, maxBombs) % 10, glm::vec2(currX, hudY)); currX += groupGap;
 
-	// --- 5. RANGO DE EXPLOSIÓN (Fire Up) ---
-	renderTile(3, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap; // Fuego/Ítem (Col 3)
+	// --- RANGO DE EXPLOSIÓN (Fire Up) ---
+	renderTile(3, 0, glm::vec2(currX, hudY)); currX += iconToDigitGap;
 	renderDigit(std::max(0, blastRadius) % 10, glm::vec2(currX, hudY));
 }

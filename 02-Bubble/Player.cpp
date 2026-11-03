@@ -38,6 +38,13 @@ Player::Player()
 	godMode = false;
 	invulnerableMs = 0;
 	dyingMs = 0;
+	bDying = false;
+	bJumping = false;
+	bombRequest = false;
+	jumpAngle = 0;
+	prevG = false;
+	prevSpace = false;
+	startY = 0;
 	bFrozen = false;
 }
 

@@ -171,7 +171,7 @@ void EnemyAir::update(int deltaTime)
 			float minY = 0.f;
 			float maxY = float(mapHeightPx - 32 - tileSize);
 
-			// Rebote limpio en los bordes
+			// Rebote en los bordes
 			if (subPixelX <= minX) {
 				subPixelX = minX;
 				float vy = (rand() % 2 == 0) ? 1.0f : -1.0f;

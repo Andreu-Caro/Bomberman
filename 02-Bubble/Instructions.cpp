@@ -26,7 +26,6 @@ void Instructions::init(ShaderProgram& shaderProgram_) {
 	glm::vec2 texCoords[2] = { glm::vec2(0.f, 0.f), glm::vec2(1.f, 1.f) };
 	bground = TexturedQuad::createTexturedQuad(geom, texCoords, shaderProgram_);
 
-	// Cargar directamente en las variables miembro
 	page1.loadFromFile("images/instrucciones_page1.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	page1.setWrapS(GL_CLAMP_TO_EDGE); page1.setWrapT(GL_CLAMP_TO_EDGE);
 	page1.setMinFilter(GL_NEAREST);   page1.setMagFilter(GL_NEAREST);
@@ -39,7 +38,6 @@ void Instructions::init(ShaderProgram& shaderProgram_) {
 	page3.setWrapS(GL_CLAMP_TO_EDGE); page3.setWrapT(GL_CLAMP_TO_EDGE);
 	page3.setMinFilter(GL_NEAREST);   page3.setMagFilter(GL_NEAREST);
 
-	// Selector
 	selectorTexture.loadFromFile("images/selector.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	selectorTexture.setMinFilter(GL_NEAREST);
 	selectorTexture.setMagFilter(GL_NEAREST);

@@ -1,7 +1,6 @@
 #include <iostream>
 #include <cmath>
 #include "Enemy.h"
-#include "BombCollision.h"
 
 #define FALL_STEP 4
 #define DEATH_ANIM_MS 600
@@ -51,23 +50,20 @@ void Enemy::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLocalPos, 
 	spritesheet.setMagFilter(GL_NEAREST);
 	spritesheet.setMinFilter(GL_NEAREST);
 
-	float unitX = 0.25f; // 1.0f / 4 columnas
-	float unitY = 0.5f;  // 1.0f / 2 filas
+	float unitX = 0.25f;
+	float unitY = 0.5f;
 
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(unitX, unitY), &spritesheet, &shaderProgram);
 	sprite->setNumberAnimations(3);
 
-	// 1. Caminar Izquierda
 	sprite->setAnimationSpeed(ENEMY_MOVE_LEFT, 6);
 	sprite->addKeyframe(ENEMY_MOVE_LEFT, glm::vec2(0.0f * unitX, 0.0f * unitY));
 	sprite->addKeyframe(ENEMY_MOVE_LEFT, glm::vec2(1.0f * unitX, 0.0f * unitY));
 
-	// 2. Caminar Derecha
 	sprite->setAnimationSpeed(ENEMY_MOVE_RIGHT, 6);
 	sprite->addKeyframe(ENEMY_MOVE_RIGHT, glm::vec2(0.0f * unitX, 0.0f * unitY));
 	sprite->addKeyframe(ENEMY_MOVE_RIGHT, glm::vec2(1.0f * unitX, 0.0f * unitY));
 
-	// 3. ANIMACIÓN DE MUERTE
 	sprite->setAnimationSpeed(ENEMY_DIE, 7);
 	sprite->addKeyframe(ENEMY_DIE, glm::vec2(0.0f * unitX, 1.0f * unitY));
 	sprite->addKeyframe(ENEMY_DIE, glm::vec2(1.0f * unitX, 1.0f * unitY));
@@ -197,7 +193,6 @@ void Enemy::update(int deltaTime)
 
 	if (!onGround && bHasPlatform)
 	{
-		// Comprobar si los pies del enemigo tocan la parte superior de la plataforma
 		if (posEnemy.x + 32 > platformPos.x && posEnemy.x < platformPos.x + platformSize.x)
 		{
 			if (posEnemy.y + 32 >= platformPos.y && posEnemy.y + 32 <= platformPos.y + FALL_STEP + 8.0f)

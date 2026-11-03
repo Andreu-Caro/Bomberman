@@ -30,6 +30,10 @@ EnemyChaser::EnemyChaser()
 	bChasing = false;
 	dir = -1;
 	hopPauseMs = 0;
+	jumpAngle = 0;
+	jumpDir = 0;
+	jumpStartX = 0;
+	jumpTilesCount = 0;
 }
 
 EnemyChaser::~EnemyChaser()
@@ -55,8 +59,8 @@ void EnemyChaser::init(const glm::ivec2& tileMapPos, const glm::ivec2& startLoca
 	spritesheet.setMagFilter(GL_NEAREST);
 	spritesheet.setMinFilter(GL_NEAREST);
 
-	float unitX = 1.0f/7.0f; // 7 columnas
-	float unitY = 0.5f;  // 2 filas
+	float unitX = 1.0f/7.0f;
+	float unitY = 0.5f;
 
 	sprite = Sprite::createSprite(glm::ivec2(32, 32), glm::vec2(unitX, unitY), &spritesheet, &shaderProgram);
 	sprite->setNumberAnimations(4);
@@ -96,6 +100,7 @@ bool EnemyChaser::tileBlocked(int tx, int ty) const
 
 	if (bombs != NULL)
 	{
+		if (map == NULL) return false;
 		int tileSize = map->getTileSize();
 		for (Bomb* b : *bombs)
 		{

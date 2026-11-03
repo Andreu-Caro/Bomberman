@@ -50,7 +50,6 @@ void Menu::update(int deltaTime) {
 
 void Menu::setPosIndex(int pos) {
 	selectedOption = pos;
-	// (Nota: Si la posición no encaja del todo bien con tu imagen, solo ajusta los valores X e Y de abajo)
 	if (selectedOption == 0)       // Jugar
 		selectorSprite->setPosition(glm::vec2(float(300), float(240)));
 	else if (selectedOption == 1)  // Instrucciones

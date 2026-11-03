@@ -26,7 +26,6 @@ enum TransitionState {
 	TRANS_FADE_TO_WHITE_2, // 3. area{N}.png -> Blanco
 	TRANS_FADE_TO_GAME,    // 4. Blanco -> Nuevo Nivel
 
-	// Alias de compatibilidad con código previo
 	TRANS_FADE_IN = TRANS_FADE_TO_WHITE_1,
 	TRANS_FADE_OUT = TRANS_FADE_TO_GAME
 };

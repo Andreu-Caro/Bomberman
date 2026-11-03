@@ -20,9 +20,9 @@ enum BossState
 enum BossSpawnRequest
 {
     SPAWN_NONE = 0,
-    SPAWN_ENEMY_AIR = 1,    // al quedarle 3 vidas
-    SPAWN_ENEMY = 2,        // al quedarle 2 vidas
-    SPAWN_ENEMY_CHASER = 3  // al quedarle 1 vida
+    SPAWN_ENEMY_AIR = 1,
+    SPAWN_ENEMY = 2,
+    SPAWN_ENEMY_CHASER = 3
 };
 
 class Boss

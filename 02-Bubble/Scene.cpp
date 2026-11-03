@@ -14,7 +14,7 @@ using namespace std;
 #define INIT_PLAYER_X_TILES 4
 #define INIT_PLAYER_Y_TILES 10
 
-// Variables estáticas para la gestión de los pinchos (pinchos.png)
+// Variables estáticas para la gestión de los pinchos
 static Texture spikeTexture;
 static std::vector<Sprite*> spikeSprites;
 static std::vector<glm::vec2> spikePositions;
@@ -52,6 +52,13 @@ Scene::Scene()
 
 	platformState = PLAT_HORIZONTAL;
 	platformAngle = 0.0f;
+
+	areaTimerMs = 0;
+	bRingActive = false;
+	currentTime = 0.0f;
+	ringSprite1 = nullptr;
+	ringSprite2 = nullptr;
+	ringTimerMs = 0;
 }
 
 Scene::~Scene()
@@ -113,7 +120,6 @@ void Scene::init()
 	spikeTexture.setMagFilter(GL_NEAREST);
 	spikeTexture.setMinFilter(GL_NEAREST);
 
-	// Textura blanca 1x1 para el fundido
 	unsigned char whitePixel[4] = { 255, 255, 255, 255 };
 	glGenTextures(1, &whiteTexture);
 	glBindTexture(GL_TEXTURE_2D, whiteTexture);
@@ -215,7 +221,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		}
 	}
 
-	// ASIGNAR POSICIÓN DE SPAWN SEGÚN EL NIVEL
+	// ASIGNACION DE POSICION DEL JUGADOR SEGÚN NIVEL
 	if (currentLevel == 1)
 	{
 		player->setPosition(glm::vec2(INIT_PLAYER_X_TILES * tileSize, INIT_PLAYER_Y_TILES * tileSize));
@@ -408,7 +414,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	ringTimerMs = 0;
 	bRingActive = false;
 
-	// CARGA DEL ARO ENERGÉTICO (SOLO EN EL NIVEL 4)
+	// CARGA DEL ARO ENERGÉTICO
 	if (currentLevel == 4)
 	{
 		ringTexture1.loadFromFile("images/aro1.png", TEXTURE_PIXEL_FORMAT_RGBA);
@@ -468,7 +474,7 @@ void Scene::update(int deltaTime)
 	// --- SECUENCIA DE TRANSICIÓN ENTRE NIVELES ---
 	if (transitionState == TRANS_FADE_TO_WHITE_1)
 	{
-		fadeAlpha += deltaTime / 800.0f; // Duración de subida a blanco (~0.8s)
+		fadeAlpha += deltaTime / 800.0f;
 		if (fadeAlpha >= 1.0f)
 		{
 			fadeAlpha = 1.0f;
@@ -478,21 +484,19 @@ void Scene::update(int deltaTime)
 				transitionState = TRANS_NONE;
 			}
 			else {
-				// Cargar la imagen del área correspondiente al siguiente nivel
 				int nextLevelNum = currentLevel + 1;
 				std::string areaPath = "images/area" + std::to_string(nextLevelNum) + ".png";
 				areaTexture.loadFromFile(areaPath, TEXTURE_PIXEL_FORMAT_RGBA);
 				areaTexture.setMinFilter(GL_NEAREST);
 				areaTexture.setMagFilter(GL_NEAREST);
 
-				areaTimerMs = 2000; // Tiempo que permanece visible la imagen (2 segundos)
+				areaTimerMs = 2000;
 				transitionState = TRANS_SHOW_AREA;
 			}
 		}
 	}
 	else if (transitionState == TRANS_SHOW_AREA)
 	{
-		// El blanco se desvanece dejando ver la pantalla del área
 		if (fadeAlpha > 0.0f)
 		{
 			fadeAlpha -= deltaTime / 800.0f;
@@ -500,7 +504,6 @@ void Scene::update(int deltaTime)
 		}
 		else
 		{
-			// Temporizador para mantener la imagen estática visible
 			areaTimerMs -= deltaTime;
 			if (areaTimerMs <= 0)
 			{
@@ -510,18 +513,16 @@ void Scene::update(int deltaTime)
 	}
 	else if (transitionState == TRANS_FADE_TO_WHITE_2)
 	{
-		// Fundido a blanco desde la imagen del área
 		fadeAlpha += deltaTime / 800.0f;
 		if (fadeAlpha >= 1.0f)
 		{
 			fadeAlpha = 1.0f;
-			nextLevel(); // Carga el nuevo nivel y reubica al jugador por detrás
+			nextLevel();
 			transitionState = TRANS_FADE_TO_GAME;
 		}
 	}
 	else if (transitionState == TRANS_FADE_TO_GAME)
 	{
-		// El blanco se desvanece revelando el nuevo nivel cargado
 		fadeAlpha -= deltaTime / 800.0f;
 		if (fadeAlpha <= 0.0f)
 		{
@@ -543,7 +544,7 @@ void Scene::update(int deltaTime)
 	// Soltar bomba ('Z')
 	if (Game::instance().getKey('z') || Game::instance().getKey('Z'))
 	{
-		if (!bDropBombPressed)
+		if (!bDropBombPressed && player != NULL && !player->isFrozen())
 		{
 			dropBomb();
 			bDropBombPressed = true;
@@ -572,7 +573,7 @@ void Scene::update(int deltaTime)
 	// Tecla K: Eliminar enemigos
 	static bool prevK = false;
 	bool k = Game::instance().getKey('k') || Game::instance().getKey('K');
-	if (k && !prevK)
+	if (k && !prevK && !player->isDying())
 	{
 		for (size_t i = 0; i < enemies.size(); i++)
 		{
@@ -640,7 +641,7 @@ void Scene::update(int deltaTime)
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
-	// LÓGICA DE LA PLATAFORMA ROTATORIA (NIVELES 2, 3 Y 4)
+	// LÓGICA DE LA PLATAFORMA ROTATORIA
 	static float platformDir = 1.0f; // 1.0f: Horario (+90°), -1.0f: Antihorario (-90°)
 
 	if ((currentLevel == 2 || currentLevel == 3 || currentLevel == 4) && player != NULL && !player->isDying())
@@ -657,13 +658,13 @@ void Scene::update(int deltaTime)
 			platPos = glm::vec2(5 * tileSize, 14 * tileSize);
 			platSize = glm::vec2(64.0f, 32.0f);
 		}
-		else // Niveles 3 y 4
+		else
 		{
 			platPos = glm::vec2(17 * tileSize, 5 * tileSize);
 			platSize = glm::vec2(64.0f, 32.0f);
 		}
 
-		// 1. Detectar si el jugador la toca mientras esté plana (ángulo < 45°)
+		// Detectar si el jugador la toca mientras esté plana (ángulo < 45°)
 		if (std::abs(platformAngle) < 45.0f)
 		{
 			bool alignsX = (pPos.x + pSize.x > platPos.x) && (pPos.x < platPos.x + platSize.x);
@@ -686,7 +687,7 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// 2. Animación de rotación según la dirección elegida
+		// Animación de rotación
 		if (platformState == PLAT_TURNING_VERTICAL)
 		{
 			platformAngle += platformDir * 180.0f * (float(deltaTime) / 1000.0f);
@@ -761,7 +762,7 @@ void Scene::update(int deltaTime)
 
 	if (!player->isDying())
 	{
-		// Colisiones Jugador vs Pinchos (pinchos.png)
+		// Colisiones Jugador vs Pinchos
 		for (size_t i = 0; i < spikePositions.size(); ++i)
 		{
 			if (checkAABBCollision(playerPos, playerSize, spikePositions[i], glm::vec2(map->getTileSize(), map->getTileSize())))
@@ -1188,12 +1189,11 @@ void Scene::update(int deltaTime)
 	{
 		ringTimerMs += deltaTime;
 
-		// Activo durante los primeros 3000ms de cada ciclo de 6000ms
 		bRingActive = (ringTimerMs % 6000) < 3000;
 
 		if (bRingActive)
 		{
-			// Colisión del jugador contra la zona del aro (casillas 8,7 y 9,7)
+			// Colisión del jugador contra la zona del aro
 			if (player != NULL && !player->isDying())
 			{
 				int tileSize = map->getTileSize();
