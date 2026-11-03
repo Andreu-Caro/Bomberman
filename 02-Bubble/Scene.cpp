@@ -290,11 +290,11 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e1->setCheckLedges(true);
 		enemies.push_back(e1);
 
-		Enemy* e2 = new Enemy();
-		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(13 * tileSize, 25 * tileSize), texProgram);
-		e2->setTileMap(map);
-		e2->setCheckLedges(false);
-		enemies.push_back(e2);
+		EnemyChaser* enemyChaser = new EnemyChaser();
+		enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(8 * tileSize, 4 * tileSize), texProgram);
+		enemyChaser->setTileMap(map);
+		enemyChaser->setBombs(&bombs);
+		enemyChasers.push_back(enemyChaser);
 
 		Enemy* e3 = new Enemy();
 		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 13 * tileSize), texProgram);
@@ -309,11 +309,10 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e4->setCheckLedges(true);
 		enemies.push_back(e4);
 
-		Enemy* e5 = new Enemy();
-		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(5 * tileSize, 7 * tileSize), texProgram);
-		e5->setTileMap(map);
-		e5->setCheckLedges(true);
-		enemies.push_back(e5);
+		EnemyAir* enemyAir = new EnemyAir();
+		enemyAir->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
+		enemyAir->setTileMap(map);
+		enemyAirs.push_back(enemyAir);
 	}
 	else if (currentLevel == 3)
 	{
@@ -339,11 +338,10 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e3->setPlatformBounds(platPos, platSize);
 		enemies.push_back(e3);
 
-		Enemy* e4 = new Enemy();
-		e4->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(4 * tileSize, 7 * tileSize), texProgram);
-		e4->setTileMap(map);
-		e4->setCheckLedges(true);
-		enemies.push_back(e4);
+		EnemyAir* enemyAir = new EnemyAir();
+		enemyAir->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
+		enemyAir->setTileMap(map);
+		enemyAirs.push_back(enemyAir);
 
 		Enemy* e5 = new Enemy();
 		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 10 * tileSize), texProgram);
@@ -351,11 +349,11 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e5->setCheckLedges(true);
 		enemies.push_back(e5);
 
-		Enemy* e6 = new Enemy();
-		e6->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(19 * tileSize, 12 * tileSize), texProgram);
-		e6->setTileMap(map);
-		e6->setCheckLedges(true);
-		enemies.push_back(e6);
+		EnemyChaser* enemyChaser = new EnemyChaser();
+		enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(8 * tileSize, 4 * tileSize), texProgram);
+		enemyChaser->setTileMap(map);
+		enemyChaser->setBombs(&bombs);
+		enemyChasers.push_back(enemyChaser);
 
 		Enemy* e7 = new Enemy();
 		e7->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(22 * tileSize, 7 * tileSize), texProgram);
@@ -374,11 +372,10 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e1->setCheckLedges(true);
 		enemies.push_back(e1);
 
-		Enemy* e2 = new Enemy();
-		e2->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(6 * tileSize, 11 * tileSize), texProgram);
-		e2->setTileMap(map);
-		e2->setCheckLedges(true);
-		enemies.push_back(e2);
+		EnemyAir* enemyAir = new EnemyAir();
+		enemyAir->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(14 * tileSize, 13 * tileSize), texProgram);
+		enemyAir->setTileMap(map);
+		enemyAirs.push_back(enemyAir);
 
 		Enemy* e3 = new Enemy();
 		e3->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(20 * tileSize, 9 * tileSize), texProgram);
@@ -392,11 +389,11 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		e4->setCheckLedges(true);
 		enemies.push_back(e4);
 
-		Enemy* e5 = new Enemy();
-		e5->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(27 * tileSize, 10 * tileSize), texProgram);
-		e5->setTileMap(map);
-		e5->setCheckLedges(true);
-		enemies.push_back(e5);
+		EnemyChaser* enemyChaser = new EnemyChaser();
+		enemyChaser->init(glm::ivec2(SCREEN_X, SCREEN_Y), glm::ivec2(8 * tileSize, 4 * tileSize), texProgram);
+		enemyChaser->setTileMap(map);
+		enemyChaser->setBombs(&bombs);
+		enemyChasers.push_back(enemyChaser);
 	}
 	else if (currentLevel == 5) {
 		boss = new Boss();
