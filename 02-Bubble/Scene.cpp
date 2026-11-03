@@ -14,7 +14,6 @@ using namespace std;
 #define INIT_PLAYER_X_TILES 4
 #define INIT_PLAYER_Y_TILES 10
 
-// Variables estáticas para la gestión de los pinchos
 static Texture spikeTexture;
 static std::vector<Sprite*> spikeSprites;
 static std::vector<glm::vec2> spikePositions;
@@ -34,6 +33,7 @@ Scene::Scene()
 	bDropBombPressed = false;
 	timeRemainingMs = 240000;
 	currentLevel = 1;
+	pendingLevel = 1;
 	doorContactTimeMs = 0;
 	bDoorOpened = false;
 	bTouchingDoor = false;
@@ -106,7 +106,7 @@ void Scene::init()
 		player = NULL;
 	}
 
-	// Cargar sprite de la imagen exit.png
+	// Cargar sprite de exit.png
 	exitTexture.loadFromFile("images/exit.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	exitTexture.setMagFilter(GL_NEAREST);
 	exitTexture.setMinFilter(GL_NEAREST);
@@ -115,7 +115,7 @@ void Scene::init()
 	exitSprite->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 	exitSprite->changeAnimation(0);
 
-	// Cargar imagen de pinchos.png
+	// Cargar pinchos.png
 	spikeTexture.loadFromFile("images/pinchos.png", TEXTURE_PIXEL_FORMAT_RGBA);
 	spikeTexture.setMagFilter(GL_NEAREST);
 	spikeTexture.setMinFilter(GL_NEAREST);
@@ -162,7 +162,18 @@ void Scene::init()
 
 	hud.init(texProgram);
 	currentLevel = 1;
+	pendingLevel = 1;
 	loadLevel(currentLevel, false);
+
+	// INICIAR TRANSICIÓN CON AREA1.PNG AL ENTRAR DESDE EL MENÚ
+	std::string areaPath = "images/area1.png";
+	areaTexture.loadFromFile(areaPath, TEXTURE_PIXEL_FORMAT_RGBA);
+	areaTexture.setMinFilter(GL_NEAREST);
+	areaTexture.setMagFilter(GL_NEAREST);
+
+	areaTimerMs = 2000;
+	fadeAlpha = 1.0f; // Pantalla cubierta de blanco al inicio
+	transitionState = TRANS_SHOW_AREA;
 }
 
 void Scene::loadLevel(int levelNum, bool isDeathReset)
@@ -411,7 +422,7 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 	ringTimerMs = 0;
 	bRingActive = false;
 
-	// CARGA DEL ARO ENERGÉTICO
+	// CARGA DEL ARO ENERGÉTICO (NIVEL 4)
 	if (currentLevel == 4)
 	{
 		ringTexture1.loadFromFile("images/aro1.png", TEXTURE_PIXEL_FORMAT_RGBA);
@@ -422,14 +433,12 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		ringTexture2.setMinFilter(GL_NEAREST);
 		ringTexture2.setMagFilter(GL_NEAREST);
 
-		// Sprite Frame 1
 		ringSprite1 = Sprite::createSprite(glm::ivec2(2 * tileSize, tileSize), glm::vec2(1.0f, 1.0f), &ringTexture1, &texProgram);
 		ringSprite1->setNumberAnimations(1);
 		ringSprite1->addKeyframe(0, glm::vec2(0.0f, 0.0f));
 		ringSprite1->changeAnimation(0);
 		ringSprite1->setPosition(glm::vec2(float(SCREEN_X + 9 * tileSize), float(SCREEN_Y + 7 * tileSize)));
 
-		// Sprite Frame 2
 		ringSprite2 = Sprite::createSprite(glm::ivec2(2 * tileSize, tileSize), glm::vec2(1.0f, 1.0f), &ringTexture2, &texProgram);
 		ringSprite2->setNumberAnimations(1);
 		ringSprite2->addKeyframe(0, glm::vec2(0.0f, 0.0f));
@@ -439,7 +448,6 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 		bRingActive = true;
 	}
 
-
 	currentTime = 0.0f;
 	timeRemainingMs = 240000;
 	bDropBombPressed = false;
@@ -448,14 +456,15 @@ void Scene::loadLevel(int levelNum, bool isDeathReset)
 
 void Scene::nextLevel()
 {
-	currentLevel++;
-	if (currentLevel > 4 && currentLevel != 5)
+	pendingLevel = currentLevel + 1;
+	if (pendingLevel > 5)
 	{
 		Game::instance().goToMenu();
 	}
 	else
 	{
-		loadLevel(currentLevel, false);
+		if (transitionState == TRANS_NONE)
+			transitionState = TRANS_FADE_TO_WHITE_1;
 	}
 }
 
@@ -468,7 +477,7 @@ void Scene::update(int deltaTime)
 {
 	exitBlinkTimerMs += deltaTime;
 
-	// --- SECUENCIA DE TRANSICIÓN ENTRE NIVELES ---
+	// --- SECUENCIA DE TRANSICIÓN ENTRE NIVELES (MÁQUINA DE ESTADOS) ---
 	if (transitionState == TRANS_FADE_TO_WHITE_1)
 	{
 		fadeAlpha += deltaTime / 800.0f;
@@ -476,13 +485,12 @@ void Scene::update(int deltaTime)
 		{
 			fadeAlpha = 1.0f;
 
-			if (currentLevel == 5) {
+			if (pendingLevel > 5) {
 				Game::instance().goToYouWin();
 				transitionState = TRANS_NONE;
 			}
 			else {
-				int nextLevelNum = currentLevel + 1;
-				std::string areaPath = "images/area" + std::to_string(nextLevelNum) + ".png";
+				std::string areaPath = "images/area" + std::to_string(pendingLevel) + ".png";
 				areaTexture.loadFromFile(areaPath, TEXTURE_PIXEL_FORMAT_RGBA);
 				areaTexture.setMinFilter(GL_NEAREST);
 				areaTexture.setMagFilter(GL_NEAREST);
@@ -514,7 +522,7 @@ void Scene::update(int deltaTime)
 		if (fadeAlpha >= 1.0f)
 		{
 			fadeAlpha = 1.0f;
-			nextLevel();
+			loadLevel(pendingLevel, false); // Cargar el nivel aquí
 			transitionState = TRANS_FADE_TO_GAME;
 		}
 	}
@@ -599,7 +607,10 @@ void Scene::update(int deltaTime)
 			SoundManager::instance().playSound("sounds/enemy_death.wav");
 			SoundManager::instance().stopMusic();
 			if (transitionState == TRANS_NONE)
-				transitionState = TRANS_FADE_IN;
+			{
+				pendingLevel = currentLevel + 1;
+				transitionState = TRANS_FADE_TO_WHITE_1;
+			}
 		}
 	}
 	prevK = k;
@@ -628,18 +639,22 @@ void Scene::update(int deltaTime)
 				SoundManager::instance().playMusic("sounds/bamboo.mp3");
 				SoundManager::instance().setVolume(0.1f);
 			}
-			loadLevel(targetLevel, false);
+
+			pendingLevel = targetLevel;
+			if (transitionState == TRANS_NONE)
+			{
+				transitionState = TRANS_FADE_TO_WHITE_1;
+			}
 		}
 		prevNumKeys[i] = keyState;
 	}
 
 	// ACTUALIZACIÓN DE ENTIDADES
-
 	bool wasDying = player->isDying();
 	player->update(deltaTime);
 
 	// LÓGICA DE LA PLATAFORMA ROTATORIA
-	static float platformDir = 1.0f; // 1.0f: Horario (+90°), -1.0f: Antihorario (-90°)
+	static float platformDir = 1.0f;
 
 	if ((currentLevel == 2 || currentLevel == 3 || currentLevel == 4) && player != NULL && !player->isDying())
 	{
@@ -661,7 +676,6 @@ void Scene::update(int deltaTime)
 			platSize = glm::vec2(64.0f, 32.0f);
 		}
 
-		// Detectar si el jugador la toca mientras esté plana (ángulo < 45°)
 		if (std::abs(platformAngle) < 45.0f)
 		{
 			bool alignsX = (pPos.x + pSize.x > platPos.x) && (pPos.x < platPos.x + platSize.x);
@@ -672,19 +686,15 @@ void Scene::update(int deltaTime)
 			{
 				if (platformState == PLAT_HORIZONTAL)
 				{
-					// Calcular centro para decidir el sentido de giro
 					float playerCenterX = pPos.x + pSize.x / 2.0f;
 					float platformCenterX = platPos.x + platSize.x / 2.0f;
 
-					// Toca a la izquierda -> Giro Antihorario (-1)
-					// Toca a la derecha -> Giro Horario (+1)
 					platformDir = (playerCenterX < platformCenterX) ? -1.0f : 1.0f;
 					platformState = PLAT_TURNING_VERTICAL;
 				}
 			}
 		}
 
-		// Animación de rotación
 		if (platformState == PLAT_TURNING_VERTICAL)
 		{
 			platformAngle += platformDir * 180.0f * (float(deltaTime) / 1000.0f);
@@ -753,13 +763,11 @@ void Scene::update(int deltaTime)
 	}
 
 	// COLISIONES Y EXPLOSIONES
-
 	glm::vec2 playerPos = player->getCollisionPos();
 	glm::vec2 playerSize = player->getCollisionSize();
 
 	if (!player->isDying())
 	{
-		// Colisiones Jugador vs Pinchos
 		for (size_t i = 0; i < spikePositions.size(); ++i)
 		{
 			if (checkAABBCollision(playerPos, playerSize, spikePositions[i], glm::vec2(map->getTileSize(), map->getTileSize())))
@@ -768,7 +776,6 @@ void Scene::update(int deltaTime)
 			}
 		}
 
-		// Colisiones Jugador vs Enemigos
 		for (size_t i = 0; i < enemies.size(); ++i)
 		{
 			if (enemies[i] != NULL && enemies[i]->isAlive() && !enemies[i]->isDying())
@@ -821,7 +828,6 @@ void Scene::update(int deltaTime)
 					{
 						map->setTile(tx, ty, 10);
 
-						// Arbustos especiales de la fila inferior en Nivel 3 que sacan pinchos
 						if (currentLevel == 3 && ((tx == 2 && ty == 14) || (tx == 30 && ty == 14)))
 						{
 							Sprite* newSpike = Sprite::createSprite(glm::ivec2(tileSize, tileSize), glm::vec2(1.0f, 1.0f), &spikeTexture, &texProgram);
@@ -910,7 +916,6 @@ void Scene::update(int deltaTime)
 					if (!stopDown)  stopDown = checkAndDestroyTile(bombTx, bombTy + r);
 				}
 
-				// Dano al jugador
 				float expPadding = 5.0f;
 				glm::vec2 expOffset(expPadding, expPadding);
 				glm::vec2 expHitboxSize(tileSize - 2.0f * expPadding, tileSize - 2.0f * expPadding);
@@ -925,7 +930,6 @@ void Scene::update(int deltaTime)
 					if (checkAABBCollision(playerPos, playerSize, bombPos + glm::vec2(0, r * tileSize) + expOffset, expHitboxSize)) player->hit();
 				}
 
-				// Dano a enemigos
 				bool enemyKilled = false;
 				for (size_t j = 0; j < enemies.size(); ++j)
 				{
@@ -1088,7 +1092,8 @@ void Scene::update(int deltaTime)
 					doorContactTimeMs += deltaTime;
 					if (doorContactTimeMs >= 3000 && transitionState == TRANS_NONE)
 					{
-						transitionState = TRANS_FADE_IN;
+						pendingLevel = currentLevel + 1;
+						transitionState = TRANS_FADE_TO_WHITE_1;
 					}
 				}
 			}
@@ -1177,7 +1182,10 @@ void Scene::update(int deltaTime)
 
 			SoundManager::instance().stopMusic();
 			if (transitionState == TRANS_NONE)
-				transitionState = TRANS_FADE_IN;
+			{
+				pendingLevel = currentLevel + 1;
+				transitionState = TRANS_FADE_TO_WHITE_1;
+			}
 		}
 	}
 
@@ -1190,7 +1198,6 @@ void Scene::update(int deltaTime)
 
 		if (bRingActive)
 		{
-			// Colisión del jugador contra la zona del aro
 			if (player != NULL && !player->isDying())
 			{
 				int tileSize = map->getTileSize();
@@ -1208,7 +1215,6 @@ void Scene::update(int deltaTime)
 	{
 		bRingActive = false;
 	}
-
 
 	updateCamera();
 }
@@ -1432,7 +1438,6 @@ void Scene::render()
 		);
 	}
 
-	// Transición a blanco entre niveles
 	// --- DIBUJAR PANTALLA ESTÁTICA DEL ÁREA ---
 	if (transitionState == TRANS_SHOW_AREA || transitionState == TRANS_FADE_TO_WHITE_2)
 	{
@@ -1559,39 +1564,39 @@ int Scene::getPowerUpTypeForTile(int tx, int ty) const
 	}
 	else if (currentLevel == 3)
 	{
-		if (tx == 1 && ty == 2) return 2;    // Velocidad (2)
-		if (tx == 21 && ty == 1) return 9;   // Control Remoto (9)
-		if (tx == 29 && ty == 1) return 1;   // Fuego (1)
-		if (tx == 13 && ty == 4) return 0;   // Bomba (0)
+		if (tx == 1 && ty == 2) return 2;
+		if (tx == 21 && ty == 1) return 9;
+		if (tx == 29 && ty == 1) return 1;
+		if (tx == 13 && ty == 4) return 0;
 		if (tx == 22 && ty == 4) return -1;
-		if (tx == 4 && ty == 8) return 9;    // Control Remoto (9)
+		if (tx == 4 && ty == 8) return 9;
 		if (tx == 5 && ty == 9) return -1;
-		if (tx == 17 && ty == 10) return 4;  // Corazón (4)
+		if (tx == 17 && ty == 10) return 4;
 		if (tx == 22 && ty == 6) return -1;
 		if (tx == 21 && ty == 7) return -1;
 		if (tx == 23 && ty == 7) return -1;
-		if (tx == 2 && ty == 14) return -1;  // Pinchos
-		if (tx == 30 && ty == 14) return -1; // Pinchos
+		if (tx == 2 && ty == 14) return -1;
+		if (tx == 30 && ty == 14) return -1;
 	}
 	else if (currentLevel == 4)
 	{
-		if (tx == 1 && ty == 1) return 0;    // Bomba Extra (0)
-		if (tx == 6 && ty == 1) return 4;    // Corazón (4)
-		if (tx == 10 && ty == 9) return 4;   // Corazón (4)
-		if (tx == 9 && ty == 10) return 1;   // Fuego (1)
-		if (tx == 30 && ty == 7) return 2;   // Velocidad (2)
+		if (tx == 1 && ty == 1) return 0;
+		if (tx == 6 && ty == 1) return 4;
+		if (tx == 10 && ty == 9) return 4;
+		if (tx == 9 && ty == 10) return 1;
+		if (tx == 30 && ty == 7) return 2;
 		if (tx == 4 && ty == 8) return -1;
 		if (tx == 20 && ty == 3) return -1;
 		if (tx == 18 && ty == 10) return -1;
 	}
 	else if (currentLevel == 5)
 	{
-		if (tx == 1 && ty == 7) return 9; // Control Remoto (9)
-		if (tx == 15 && ty == 7) return 4; // Corazón (4)
+		if (tx == 1 && ty == 7) return 9;
+		if (tx == 15 && ty == 7) return 4;
 		if (tx == 3 && ty == 2) return -1;
-		if (tx == 3 && ty == 3) return 1;  // Fuego (1)
+		if (tx == 3 && ty == 3) return 1;
 		if (tx == 12 && ty == 2) return -1;
-		if (tx == 12 && ty == 3) return 0; // Bomba (0)
+		if (tx == 12 && ty == 3) return 0;
 	}
 
 	return -1;

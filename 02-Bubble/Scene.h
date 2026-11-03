@@ -103,6 +103,7 @@ private:
 	GLuint whiteTexture;
 	GLuint quadVAO;
 	GLuint quadVBO;
+	int pendingLevel;
 
 	// Plataforma rotatoria (Niveles 2, 3 y 4)
 	Texture platformTexture;
