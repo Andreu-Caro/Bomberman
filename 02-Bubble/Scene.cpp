@@ -536,6 +536,12 @@ void Scene::update(int deltaTime)
 		}
 	}
 
+	if (transitionState != TRANS_NONE)
+	{
+		updateCamera();
+		return;
+	}
+
 	currentTime += deltaTime;
 
 	if (timeRemainingMs > 0 && player != NULL && !player->isDying())
